@@ -30,8 +30,9 @@ Aisle starts from the thing in your hand instead of from a ticker. "Buy what you
 
 - **The camera is the search box.** You are in the shop with the product in your hand. Aisle reads EAN and UPC
   barcodes, finds the product and its maker, and matches the maker to a listed company.
-- **Price alerts that reach you.** Set a price on any stock. Aisle checks every minute while open and about every 15
-  minutes in the background (Android decides the exact timing) and sends a notification that opens that stock.
+- **Price alerts that reach you.** Set a price on any stock. Aisle checks every minute while the Market tab is open and
+  about every 15 minutes in the background (Android decides the exact timing) and sends a notification that opens
+  that stock.
 - **Your own money.** The phone's time zone picks your currency, so a share price is also shown in rupees, naira or
   reais.
 - **Haptics** confirm a scan, a quote choice and a signed swap.
@@ -42,35 +43,38 @@ Aisle starts from the thing in your hand instead of from a ticker. "Buy what you
 
 - Scan a barcode (or type a brand or barcode) and get the maker and its stock.
 - Scan a QR code holding a token address to open that stock directly.
-- Market list of every tokenized stock that has a Solana token, with search.
+- Market list of every tokenized stock that has a Solana token, with search and Top / Gainers / Losers / Most traded.
 - Stock page: price, 24h change, chart (1D / 7D / 30D), the token's pool price against CoinGecko's aggregate price
-  for the asset, pool liquidity, 24h volume, buys against sells, latest trades.
-- Buy with USDC, SOL or **SKR** (the Seeker's own token) through a Jupiter swap, signed and sent with Mobile Wallet Adapter. The sheet shows the
-  estimated shares, price impact and how big your order is against the pool.
+  for the asset, pool liquidity, 24h volume, buys against sells, latest trades. A pool with no trades in 24 hours is
+  flagged as stale instead of showing a misleading gap.
+- Buy with USDC, SOL or **SKR** (the Seeker's own token) through a Jupiter swap, signed and sent with Mobile Wallet
+  Adapter. The sheet shows the estimated shares, price impact and how big your order is against the pool.
+- Sell 25 / 50 / 100 % of a holding back to USDC through the same swap flow.
 - **Sign only**: asks the wallet to sign the exact swap and then discards it. Nothing moves, so the full connect and
   sign flow works with an empty wallet or the Fake Wallet.
-- Basket: the tokenized stocks in your wallet, valued in dollars and in your currency.
+- Basket: the tokenized stocks in your wallet, valued in dollars and in your currency, with profit or loss against
+  your average buy price where CoinGecko has your wallet's trades.
 - Seeker Genesis Token check ("Seeker verified") and `.skr` name on the wallet card.
 - Price alerts with local notifications.
 
-Not built: selling from inside the app (the swap flow only buys), and a home-screen widget.
+Not built: a home-screen widget.
 
 ## How CoinGecko API is used
 
 CoinGecko data is the product: without it there is no list of stocks, no price, no liquidity check and no basket
 value. The app never calls CoinGecko directly. It calls the Worker in [`proxy/`](proxy), which adds the API key.
 
-| App screen                   | Proxy endpoint              | CoinGecko endpoint                                              |
-| ---------------------------- | --------------------------- | --------------------------------------------------------------- |
-| Market list, scan result     | `GET /v1/stocks`            | RWA list with market data (`/rwas/markets?asset_type=stock`)    |
-| Which Solana token to trade  | `GET /v1/stocks`, `/:id`    | RWA data by ID (`/rwas/{id}?tokens=true`), RWA issuers          |
-| Stock page price and 7d line | `GET /v1/stocks/:id`        | RWA data by ID with `tokenized_market_data` and `sparkline`     |
-| Liquidity card, token gap    | `GET /v1/stocks/:id`        | Onchain: top pools by token address                             |
-| Chart                        | `GET /v1/stocks/:id/chart`  | Onchain: pool OHLCV                                             |
-| Latest trades                | `GET /v1/stocks/:id/trades` | Onchain: pool trades                                            |
-| Basket value                 | `GET /v1/wallet/:address`   | RWA prices joined with the wallet's token accounts (Solana RPC) |
-| Price in your currency       | `GET /v1/fiat`              | Simple price (`/simple/price`)                                  |
-| Price alerts                 | `GET /v1/stocks`            | RWA list with market data                                       |
+| App screen                   | Proxy endpoint              | CoinGecko endpoint                                             |
+| ---------------------------- | --------------------------- | -------------------------------------------------------------- |
+| Market list, scan result     | `GET /v1/stocks`            | RWA list with market data (`/rwas/markets?asset_type=stock`)   |
+| Which Solana token to trade  | `GET /v1/stocks`, `/:id`    | RWA data by ID (`/rwas/{id}?tokens=true`), RWA issuers         |
+| Stock page price and 7d line | `GET /v1/stocks/:id`        | RWA data by ID with `tokenized_market_data` and `sparkline`    |
+| Liquidity card, token gap    | `GET /v1/stocks/:id`        | Onchain: top pools by token address                            |
+| Chart                        | `GET /v1/stocks/:id/chart`  | Onchain: pool OHLCV                                            |
+| Latest trades                | `GET /v1/stocks/:id/trades` | Onchain: pool trades                                           |
+| Basket value and PnL         | `GET /v1/wallet/:address`   | Onchain wallet balances and wallet PnL, joined with RWA prices |
+| Price in your currency       | `GET /v1/fiat`              | Simple price (`/simple/price`)                                 |
+| Price alerts                 | `GET /v1/stocks`            | RWA list with market data                                      |
 
 "Data provided by CoinGecko" is shown on every screen that shows the data, linked to CoinGecko.
 

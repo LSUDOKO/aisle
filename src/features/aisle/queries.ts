@@ -35,7 +35,3 @@ export function useFiatRate(currency: string) {
     staleTime: 5 * 60_000,
   })
 }
-
-export function useMovers() {
-  return useQuery({ queryFn: api.movers, queryKey: ['movers'], refetchInterval: 60_000, staleTime: 30_000 })
-}

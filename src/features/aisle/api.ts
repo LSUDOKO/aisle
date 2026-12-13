@@ -89,12 +89,6 @@ export interface Holding {
   valueUsd: number | null
 }
 
-export interface Movers {
-  active: Stock[]
-  gainers: Stock[]
-  losers: Stock[]
-}
-
 export interface WalletHoldings {
   holdings: Holding[]
   pnlUsd?: number | null
@@ -151,7 +145,6 @@ export const api = {
   chart: (id: string, range: '1d' | '7d' | '30d') =>
     get<{ points: ChartPoint[] }>(`/v1/stocks/${q(id)}/chart?range=${range}`),
   fiat: (vs: string) => get<{ rates: Record<string, number> }>(`/v1/fiat?vs=${q(vs)}`),
-  movers: () => get<Movers>('/v1/movers'),
   match: (text: string) => get<{ match: BrandMatch | null }>(`/v1/match?q=${q(text)}`),
   quote: (p: { amount: string; inputMint: string; outputMint: string; slippageBps: number }) =>
     get<Quote>(
