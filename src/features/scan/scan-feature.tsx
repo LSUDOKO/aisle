@@ -99,7 +99,8 @@ export function ScanFeature() {
   }
 
   function onBarcode(result: BarcodeScanningResult) {
-    if (state.kind === 'loading' || state.kind === 'found') return
+    // One result at a time: the camera reads again only after "Scan again" clears the card.
+    if (state.kind !== 'idle') return
     void lookup(result.data)
   }
 

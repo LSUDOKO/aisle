@@ -110,11 +110,16 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<Envelope<T>> {
+  // AbortSignal.timeout is not available in React Native's runtime, so the timeout is done by hand.
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 20_000)
   let response: Response
   try {
-    response = await fetch(`${API_URL}${path}`, { ...init, signal: AbortSignal.timeout(20_000) })
+    response = await fetch(`${API_URL}${path}`, { ...init, signal: controller.signal })
   } catch {
     throw new ApiError('No connection to the Aisle server. Check your network and try again.', 0)
+  } finally {
+    clearTimeout(timer)
   }
   const body = (await response.json().catch(() => null)) as (Envelope<T> & { error?: { message?: string } }) | null
   if (!response.ok || !body || body.error) {

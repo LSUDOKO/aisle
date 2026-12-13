@@ -13,7 +13,16 @@ import { formatShares, formatUsd, liquidityNote } from '@/features/aisle/format'
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { WalletUiConnectButton } from '@/features/wallet/ui/wallet-ui-connect-button'
 import { formatError } from '@/features/wallet/util/format-error'
-import { buildSwapTransaction, getSpendable, getTokenDecimals, quoteBuy, signatureToString, type PayWith } from './buy'
+import {
+  buildSwapTransaction,
+  canAfford,
+  getSpendable,
+  getTokenDecimals,
+  PAY_TOKENS,
+  quoteBuy,
+  signatureToString,
+  type PayWith,
+} from './buy'
 
 const AMOUNTS = [5, 10, 25, 100]
 
@@ -51,12 +60,10 @@ export function StockFeatureBuy({ stock }: { stock: StockDetail }) {
   const shares = quote.data && decimals.data !== undefined ? Number(quote.data.outAmount) / 10 ** decimals.data : null
   const impact = quote.data?.priceImpactPct ? Number(quote.data.priceImpactPct) * 100 : null
   const note = liquidityNote(usd, stock.pool?.liquidityUsd)
-  const solCost = payWith === 'sol' && quote.data ? Number(quote.data.inAmount) / 1_000_000_000 : null
-  const hasFunds = spendable.data
-    ? payWith === 'usdc'
-      ? spendable.data.usdc >= usd && spendable.data.sol > 0.003
-      : solCost !== null && spendable.data.sol >= solCost + 0.003
-    : false
+  const pay = PAY_TOKENS[payWith]
+  // What the order costs in the token you pay with (for USDC that is the dollar amount itself).
+  const cost = payWith === 'usdc' ? usd : quote.data ? Number(quote.data.inAmount) / 10 ** pay.decimals : null
+  const hasFunds = spendable.data ? canAfford(spendable.data, payWith, cost) : false
 
   async function run(mode: 'send' | 'sign') {
     if (!account || !quote.data) return
@@ -93,7 +100,7 @@ export function StockFeatureBuy({ stock }: { stock: StockDetail }) {
           Buy {stock.tokenSymbol ?? stock.symbol.toUpperCase()}
         </Card.Title>
         <View className="flex-row overflow-hidden rounded-lg border border-neutral-300 dark:border-neutral-700">
-          {(['usdc', 'sol'] as const).map((option) => (
+          {(['usdc', 'sol', 'skr'] as const).map((option) => (
             <Pressable
               accessibilityLabel={`Pay with ${option.toUpperCase()}`}
               accessibilityRole="button"
@@ -152,7 +159,13 @@ export function StockFeatureBuy({ stock }: { stock: StockDetail }) {
             <Row label="You get (estimate)" value={shares === null ? '…' : `${formatShares(shares)} shares`} />
             <Row
               label="You pay"
-              value={solCost !== null ? `${solCost.toFixed(4)} SOL (${formatUsd(usd)})` : `${usd.toFixed(2)} USDC`}
+              value={
+                payWith === 'usdc'
+                  ? `${usd.toFixed(2)} USDC`
+                  : cost === null
+                    ? '…'
+                    : `${cost.toFixed(payWith === 'sol' ? 4 : 2)} ${pay.label} (${formatUsd(usd)})`
+              }
             />
             <Row label="Price impact" value={impact === null ? '—' : `${impact.toFixed(3)}%`} />
             <Row label="Max slippage" value="1%" />
@@ -177,7 +190,8 @@ export function StockFeatureBuy({ stock }: { stock: StockDetail }) {
         <View className="gap-2">
           {spendable.data ? (
             <Text className="text-xs text-neutral-500 dark:text-neutral-400">
-              Wallet: {spendable.data.usdc.toFixed(2)} USDC · {spendable.data.sol.toFixed(4)} SOL
+              Wallet: {spendable.data.usdc.toFixed(2)} USDC · {spendable.data.sol.toFixed(4)} SOL ·{' '}
+              {spendable.data.skr.toFixed(0)} SKR
             </Text>
           ) : null}
           {!onMainnet ? (

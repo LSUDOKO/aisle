@@ -11,10 +11,21 @@ import { toByteArray } from 'react-native-quick-base64'
 import { api, SOL_MINT, USDC_MINT, type Quote } from '@/features/aisle/api'
 import { mainnetRpc } from '@/features/wallet/data-access/mainnet-rpc'
 
-export type PayWith = 'sol' | 'usdc'
+export { canAfford } from './afford'
+
+// SKR is the Seeker's own token: https://docs.solanamobile.com/solana-mobile-stack/skr
+export const SKR_MINT = 'SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3'
+
+export const PAY_TOKENS = {
+  skr: { decimals: 6, label: 'SKR', mint: SKR_MINT },
+  sol: { decimals: 9, label: 'SOL', mint: SOL_MINT },
+  usdc: { decimals: 6, label: 'USDC', mint: USDC_MINT },
+} as const
+
+export type PayWith = keyof typeof PAY_TOKENS
 
 // Jupiter quote for "spend this many dollars on this stock token".
-// Paying in SOL: first ask how much SOL the dollar amount is, then quote SOL -> token.
+// Paying in SOL or SKR: first ask how much of it the dollar amount is, then quote that -> stock token.
 export async function quoteBuy({
   mint,
   payWith,
@@ -28,8 +39,9 @@ export async function quoteBuy({
   if (payWith === 'usdc') {
     return api.quote({ amount: usdcAmount, inputMint: USDC_MINT, outputMint: mint, slippageBps: 100 })
   }
-  const solNeeded = await api.quote({ amount: usdcAmount, inputMint: USDC_MINT, outputMint: SOL_MINT, slippageBps: 50 })
-  return api.quote({ amount: solNeeded.outAmount, inputMint: SOL_MINT, outputMint: mint, slippageBps: 100 })
+  const inputMint = PAY_TOKENS[payWith].mint
+  const needed = await api.quote({ amount: usdcAmount, inputMint: USDC_MINT, outputMint: inputMint, slippageBps: 50 })
+  return api.quote({ amount: needed.outAmount, inputMint, outputMint: mint, slippageBps: 100 })
 }
 
 export async function buildSwapTransaction(quote: Quote, owner: string): Promise<Transaction> {
@@ -46,14 +58,19 @@ export async function getTokenDecimals(mint: string) {
   return value.decimals
 }
 
-// What the wallet can spend: SOL and USDC, in whole units.
-export async function getSpendable(owner: Address) {
-  const [sol, usdc] = await Promise.all([
+async function tokenBalance(owner: Address, mint: string) {
+  const { value } = await mainnetRpc
+    .getTokenAccountsByOwner(owner, { mint: address(mint) }, { encoding: 'jsonParsed' })
+    .send()
+  return value.reduce((sum, item) => sum + (item.account.data.parsed.info.tokenAmount.uiAmount ?? 0), 0)
+}
+
+// What the wallet can spend, in whole units.
+export async function getSpendable(owner: Address): Promise<Record<PayWith, number>> {
+  const [sol, usdc, skr] = await Promise.all([
     mainnetRpc.getBalance(owner, { commitment: 'confirmed' }).send(),
-    mainnetRpc.getTokenAccountsByOwner(owner, { mint: address(USDC_MINT) }, { encoding: 'jsonParsed' }).send(),
+    tokenBalance(owner, USDC_MINT),
+    tokenBalance(owner, SKR_MINT),
   ])
-  return {
-    sol: Number(sol.value) / 1_000_000_000,
-    usdc: usdc.value.reduce((sum, item) => sum + (item.account.data.parsed.info.tokenAmount.uiAmount ?? 0), 0),
-  }
+  return { skr, sol: Number(sol.value) / 1_000_000_000, usdc }
 }

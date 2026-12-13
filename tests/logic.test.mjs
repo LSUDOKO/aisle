@@ -3,6 +3,7 @@ import { test } from 'node:test'
 
 import { formatFiat, formatPct, formatUsd, liquidityNote, timeAgo } from '../src/features/aisle/format.ts'
 import { alertText, dueAlerts } from '../src/features/alerts/due-alerts.ts'
+import { canAfford } from '../src/features/stock/afford.ts'
 
 const alert = (over) => ({
   createdAt: 1,
@@ -48,4 +49,15 @@ test('liquidity note warns on thin pools', () => {
   assert.equal(liquidityNote(5_000, 1_000_000).level, 'ok')
   assert.equal(liquidityNote(100, 2_000).level, 'thin')
   assert.equal(liquidityNote(100, null).level, 'unknown')
+})
+
+test('buy needs the pay token and SOL for the fee', () => {
+  const wallet = { skr: 500, sol: 0.01, usdc: 10 }
+  assert.equal(canAfford(wallet, 'usdc', 10), true)
+  assert.equal(canAfford(wallet, 'usdc', 10.01), false)
+  assert.equal(canAfford({ ...wallet, sol: 0.001 }, 'usdc', 5), false)
+  assert.equal(canAfford(wallet, 'sol', 0.007), true)
+  assert.equal(canAfford(wallet, 'sol', 0.008), false)
+  assert.equal(canAfford(wallet, 'skr', 500), true)
+  assert.equal(canAfford(wallet, 'skr', null), false)
 })

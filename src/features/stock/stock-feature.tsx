@@ -98,7 +98,7 @@ function Chart({ stock }: { stock: StockDetail }) {
   const chart = useChart(stock.id, range)
   const fromPool = chart.data?.points.map((point) => point.c) ?? []
   // The aggregate 7-day line is the fallback when the pool has no candles for the range.
-  const values = fromPool.length > 1 ? fromPool : stock.sparkline7d
+  const values = fromPool.length > 1 ? fromPool : (stock.sparkline7d ?? [])
   const up = values.length > 1 ? values[values.length - 1] >= values[0] : true
 
   return (
