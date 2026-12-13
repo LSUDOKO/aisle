@@ -1,0 +1,6 @@
+# Copy to .dev.vars for local runs. All optional; leave empty to use the keyless public hosts.
+COINGECKO_API_KEY=
+COINGECKO_DEMO_API_KEY=
+JUPITER_API_KEY=
+# Needed for /v1/wallet: the public mainnet RPC blocks Cloudflare Workers. Use a provider URL.
+SOLANA_RPC_URL=

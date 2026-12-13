@@ -1,0 +1,8 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "aisle-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-08",
+  "observability": { "enabled": true }
+  // Secrets are not kept here. Set them with `wrangler secret put <NAME>` (see README.md).
+}
