@@ -2,14 +2,15 @@
   "expo": {
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#0B1F14",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
-      "package": "com.anonymous.aisle",
-      "predictiveBackGestureEnabled": false
+      "package": "app.aisle.mobile",
+      "predictiveBackGestureEnabled": false,
+      "permissions": ["android.permission.CAMERA", "android.permission.POST_NOTIFICATIONS"]
     },
     "experiments": {
       "reactCompiler": true,
@@ -37,11 +38,25 @@
             "image": "./assets/images/splash-icon.png",
             "imageWidth": 76
           },
-          "backgroundColor": "#208AEF"
+          "backgroundColor": "#0B1F14"
         }
       ],
       "expo-status-bar",
-      "expo-font"
+      "expo-font",
+      "expo-background-task",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Aisle uses the camera to read product barcodes. Nothing is recorded or uploaded.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#12B76A"
+        }
+      ]
     ],
     "scheme": "aisle",
     "slug": "aisle",
@@ -49,6 +64,8 @@
     "web": {
       "favicon": "./assets/images/favicon.png",
       "output": "static"
-    }
+    },
+    "version": "1.0.0",
+    "description": "Scan what you buy. Own who makes it. Tokenized stocks on Solana, priced with CoinGecko data."
   }
 }

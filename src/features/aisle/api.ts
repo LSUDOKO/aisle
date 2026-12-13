@@ -1,0 +1,151 @@
+// Client for the Aisle proxy (proxy/). The CoinGecko API key lives in the proxy, never in the app.
+export const API_URL = (process.env.EXPO_PUBLIC_AISLE_API ?? 'https://aisle-api.adoranto737.workers.dev').replace(
+  /\/$/,
+  '',
+)
+
+export const USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
+export const SOL_MINT = 'So11111111111111111111111111111111111111112'
+
+export interface Stock {
+  change24h: number | null
+  id: string
+  image: string | null
+  issuer: string | null
+  marketCap: number | null
+  mint: string
+  name: string
+  price: number | null
+  symbol: string
+  tokenSymbol: string | null
+  volume24h: number | null
+}
+
+export interface StockPool {
+  address: string
+  buys24h: number | null
+  createdAt: string | null
+  dex: string | null
+  liquidityUsd: number | null
+  name: string | null
+  priceUsd: number | null
+  sells24h: number | null
+  volume24hUsd: number | null
+}
+
+export interface StockDetail extends Stock {
+  gapPct: number | null
+  high24h: number | null
+  low24h: number | null
+  pool: StockPool | null
+  sparkline7d: number[]
+  tokens: { issuer: string | null; mint: string; name: string; symbol: string }[]
+}
+
+export interface ChartPoint {
+  c: number
+  t: number
+}
+
+export interface Trade {
+  priceUsd: number | null
+  side: 'buy' | 'sell'
+  t: number
+  tx: string
+  usd: number | null
+}
+
+export interface BrandMatch {
+  brand: string
+  company: string
+  confidence: 'high' | 'medium'
+  stockId: string
+}
+
+export interface ScanResult {
+  barcode: string
+  match: BrandMatch | null
+  product: { brands: string | null; image: string | null; name: string | null; owner: string | null } | null
+}
+
+export interface Holding {
+  amount: number
+  change24h: number | null
+  id: string
+  image: string | null
+  mint: string
+  name: string
+  price: number | null
+  symbol: string
+  valueUsd: number | null
+}
+
+export interface WalletHoldings {
+  holdings: Holding[]
+  totalUsd: number
+}
+
+// Jupiter's quote object is passed back to /v1/swap untouched, so only the fields the UI reads are typed.
+export interface Quote {
+  inAmount: string
+  outAmount: string
+  priceImpactPct?: string
+  [key: string]: unknown
+}
+
+export interface Envelope<T> {
+  cached: boolean
+  data: T
+  fetchedAt: string
+  source: string
+}
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message)
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<Envelope<T>> {
+  let response: Response
+  try {
+    response = await fetch(`${API_URL}${path}`, { ...init, signal: AbortSignal.timeout(20_000) })
+  } catch {
+    throw new ApiError('No connection to the Aisle server. Check your network and try again.', 0)
+  }
+  const body = (await response.json().catch(() => null)) as (Envelope<T> & { error?: { message?: string } }) | null
+  if (!response.ok || !body || body.error) {
+    throw new ApiError(body?.error?.message ?? `Request failed (${response.status})`, response.status)
+  }
+  return body
+}
+
+const get = async <T>(path: string) => (await request<T>(path)).data
+const q = encodeURIComponent
+
+export const api = {
+  chart: (id: string, range: '1d' | '7d' | '30d') =>
+    get<{ points: ChartPoint[] }>(`/v1/stocks/${q(id)}/chart?range=${range}`),
+  fiat: (vs: string) => get<{ rates: Record<string, number> }>(`/v1/fiat?vs=${q(vs)}`),
+  match: (text: string) => get<{ match: BrandMatch | null }>(`/v1/match?q=${q(text)}`),
+  quote: (p: { amount: string; inputMint: string; outputMint: string; slippageBps: number }) =>
+    get<Quote>(
+      `/v1/quote?inputMint=${p.inputMint}&outputMint=${p.outputMint}&amount=${p.amount}&slippageBps=${p.slippageBps}`,
+    ),
+  scan: (barcode: string) => get<ScanResult>(`/v1/scan/${q(barcode)}`),
+  stock: (id: string) => get<StockDetail>(`/v1/stocks/${q(id)}`),
+  stocks: () => get<Stock[]>('/v1/stocks'),
+  swap: async (quoteResponse: Quote, userPublicKey: string) =>
+    (
+      await request<{ lastValidBlockHeight?: number; swapTransaction: string }>('/v1/swap', {
+        body: JSON.stringify({ quoteResponse, userPublicKey }),
+        headers: { 'content-type': 'application/json' },
+        method: 'POST',
+      })
+    ).data,
+  trades: (id: string) => get<Trade[]>(`/v1/stocks/${q(id)}/trades`),
+  wallet: (address: string) => get<WalletHoldings>(`/v1/wallet/${q(address)}`),
+}
