@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildStocks, detailSolTokens, gapPct, groupTokens, isBarcode, isRwaId, isSolAddress, issuerSolTokens, pickPool, pickToken, toMarketRow } from '../src/lib';
+import { HttpError, freshness, staleOk, buildHoldings, buildStocks, cgAvgBuy, cgBalances, detailSolTokens, gapPct, groupTokens, inflight, isBarcode, isRwaId, isSolAddress, issuerSolTokens, movers, pickPool, pickToken, poolHealth, toMarketRow, type Pool, type Stock } from '../src/lib';
 
 const NVDAX = 'Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh';
 const NVDAON = 'gEGtLTPNQ7jcg25zTetkbmF7teoDLcrfTnQfmn2ondo';
@@ -139,5 +139,166 @@ describe('pool and gap', () => {
     expect(gapPct(undefined, undefined)).toBeNull();
     expect(gapPct(100, 0)).toBeNull();
     expect(gapPct(NaN, 100)).toBeNull();
+  });
+});
+
+describe('stale pool rule', () => {
+  const healthy: Pool = { address: 'p', dex: 'raydium-clmm', name: 'NVDAx / USDC', liquidityUsd: 2_363_767, volume24hUsd: 494_403, priceUsd: 128.36, buys24h: 1, sells24h: 1, createdAt: null };
+
+  it('gives the gap for a pool that trades', () => {
+    expect(poolHealth(healthy, 128.04)).toEqual({ gapPct: 0.2499, poolStale: false });
+  });
+
+  it('is stale under $500 of 24 h volume', () => {
+    expect(poolHealth({ ...healthy, volume24hUsd: 499.99 }, 128.04)).toEqual({ gapPct: null, poolStale: true });
+    expect(poolHealth({ ...healthy, volume24hUsd: 500 }, 128.04).poolStale).toBe(false);
+    expect(poolHealth({ ...healthy, volume24hUsd: null }, 128.04).poolStale).toBe(true);
+  });
+
+  it('is stale under $5000 of liquidity', () => {
+    expect(poolHealth({ ...healthy, liquidityUsd: 4999 }, 128.04)).toEqual({ gapPct: null, poolStale: true });
+    expect(poolHealth({ ...healthy, liquidityUsd: 5000 }, 128.04).poolStale).toBe(false);
+    expect(poolHealth({ ...healthy, liquidityUsd: null }, 128.04).poolStale).toBe(true);
+  });
+
+  it('is stale when the price is more than 25 % away, in either direction', () => {
+    // NVDAon on 2026-12-13: $6.9k pool, no trades that day, 226 against 128.
+    expect(poolHealth({ ...healthy, priceUsd: 226.5 }, 128.04)).toEqual({ gapPct: null, poolStale: true });
+    expect(poolHealth({ ...healthy, priceUsd: 90 }, 128.04).poolStale).toBe(true);
+    expect(poolHealth({ ...healthy, priceUsd: 125 }, 100)).toEqual({ gapPct: 25, poolStale: false });
+    expect(poolHealth({ ...healthy, priceUsd: 75 }, 100)).toEqual({ gapPct: -25, poolStale: false });
+  });
+
+  it('is not stale when there is simply nothing to compare', () => {
+    expect(poolHealth(null, 128.04)).toEqual({ gapPct: null, poolStale: false });
+    expect(poolHealth(healthy, null)).toEqual({ gapPct: null, poolStale: false });
+  });
+});
+
+describe('movers', () => {
+  const s = (id: string, change24h: number | null, volume24h: number | null): Stock => ({ id, symbol: id.toUpperCase(), name: id, image: null, price: 1, change24h, marketCap: 1, volume24h, mint: `mint-${id}`, tokenSymbol: `${id}x`, issuer: 'xStocks' });
+  const list = [s('a', 5, 20_000), s('b', -3, 900_000), s('c', 80, 9_999), s('d', 1, 50_000), s('e', -9, 10_001), s('f', 0, 70_000), s('g', null, 2_000_000), s('h', -99, 10_000), s('i', 2, 30_000), s('j', 3, 30_000), s('k', 4, 30_000), s('l', 6, 30_000)];
+
+  it('ranks gainers, losers and most traded, five each', () => {
+    const m = movers(list);
+    expect(m.gainers.map((x) => x.id)).toEqual(['l', 'a', 'k', 'j', 'i']);
+    expect(m.losers.map((x) => x.id)).toEqual(['e', 'b']);
+    expect(m.active.map((x) => x.id)).toEqual(['g', 'b', 'f', 'd', 'i']);
+  });
+
+  it('leaves out anything with $10k or less of volume, however far it moved', () => {
+    const ids = Object.values(movers(list, 50)).flat().map((x) => x.id);
+    expect(ids).not.toContain('c');
+    expect(ids).not.toContain('h');
+  });
+
+  it('keeps flat and unknown changes out of gainers and losers', () => {
+    const m = movers(list, 50);
+    for (const id of ['f', 'g']) expect([...m.gainers, ...m.losers].map((x) => x.id)).not.toContain(id);
+    expect(movers([])).toEqual({ gainers: [], losers: [], active: [] });
+  });
+});
+
+describe('wallet holdings', () => {
+  // Trimmed from a real /onchain/wallets/{address}/balances answer.
+  const balancesResp = {
+    data: { attributes: { total_holdings: 4, balances: [
+      { network: 'solana', address: NVDAX, token_type: 'spl', symbol: 'NVDAx', decimals: 8, balance_raw: '200000000', balance: '2.0', price_usd: '128.36', value_usd: '256.72' },
+      { network: 'solana', address: NVDAON, token_type: 'spl', symbol: 'NVDAon', decimals: 9, balance_raw: '500000000', balance: null, price_usd: null, value_usd: null },
+      { network: 'solana', address: 'pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn', token_type: 'spl', symbol: 'PUMP', decimals: 6, balance_raw: '207051884248', balance: '207051.884248', price_usd: '0.0024', value_usd: '504.5' },
+      { network: 'solana', address: 'XsaBXg8dU5cPM6ehmVctMkVqoiRG2ZjMo1cyBJ3AykQ', token_type: 'spl', symbol: 'KOx', decimals: 8, balance_raw: '0', balance: '0.0', price_usd: '96.8', value_usd: '0.0' },
+      { network: 'eth', address: '0xae7ab96520de3a18e5e111b5eaab095312d7fe84', token_type: 'erc20', symbol: 'stETH', decimals: 18, balance_raw: '1', balance: '1', price_usd: '1', value_usd: '1' },
+    ] } },
+  };
+  const pnlResp = {
+    data: { attributes: { token_stats: [
+      { network: 'solana', address: NVDAX, symbol: 'NVDAx', unrealized_pnl_usd: '-40767.61', average_buy_price_usd: '120.0', total_buy_count: 3 },
+      { network: 'solana', address: NVDAON, symbol: 'NVDAon', unrealized_pnl_usd: null, average_buy_price_usd: '0.0', total_buy_count: 0 },
+    ] } },
+  };
+
+  it('reads CoinGecko balances, falling back to balance_raw and dropping zero and non-Solana rows', () => {
+    expect(cgBalances(balancesResp)).toEqual([
+      { mint: NVDAX, amount: 2, valueUsd: 256.72, tokenPriceUsd: 128.36 },
+      { mint: NVDAON, amount: 0.5, valueUsd: null, tokenPriceUsd: null },
+      { mint: 'pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn', amount: 207051.884248, valueUsd: 504.5, tokenPriceUsd: 0.0024 },
+    ]);
+    expect(cgBalances({})).toEqual([]);
+  });
+
+  it('reads average buy prices only for tokens that were bought', () => {
+    expect(cgAvgBuy(pnlResp)).toEqual({ [NVDAX]: 120 });
+    expect(cgAvgBuy(null)).toEqual({});
+  });
+
+  it('joins on every Solana mint: one row per mint with its issuer, cost and PnL where known', () => {
+    const w = buildHoldings(rows, tokens, cgBalances(balancesResp), cgAvgBuy(pnlResp));
+    expect(w.holdings).toEqual([
+      { id: 'nvidia', symbol: 'NVDA', name: 'Nvidia', image: 'https://img/nvda.png', mint: NVDAX, tokenSymbol: 'NVDAx', issuer: 'xStocks', amount: 2, price: 127.97, tokenPriceUsd: 128.36, valueUsd: 256.72, change24h: 0.23171, costUsd: 240, pnlUsd: expect.closeTo(16.72, 6), pnlPct: 6.9667 },
+      { id: 'nvidia', symbol: 'NVDA', name: 'Nvidia', image: 'https://img/nvda.png', mint: NVDAON, tokenSymbol: 'NVDAon', issuer: 'Ondo Finance', amount: 0.5, price: 127.97, tokenPriceUsd: null, valueUsd: 63.985, change24h: 0.23171, costUsd: null, pnlUsd: null, pnlPct: null },
+    ]);
+    expect(w.totalUsd).toBeCloseTo(320.705, 6);
+    expect(w.pnlUsd).toBeCloseTo(16.72, 6);
+  });
+
+  it('has no PnL without cost data, as on the RPC path', () => {
+    const w = buildHoldings(rows, tokens, [{ mint: NVDAX, amount: 2, valueUsd: null, tokenPriceUsd: null }], null);
+    expect(w).toMatchObject({ totalUsd: 255.94, pnlUsd: null, holdings: [{ mint: NVDAX, valueUsd: 255.94, costUsd: null, pnlUsd: null, pnlPct: null }] });
+    expect(buildHoldings(rows, tokens, [])).toEqual({ totalUsd: 0, pnlUsd: null, holdings: [] });
+  });
+});
+
+describe('in-flight dedupe', () => {
+  it('runs one call for callers that arrive together, then forgets it', async () => {
+    const pending = new Map<string, Promise<unknown>>();
+    let calls = 0;
+    let release!: (v: string) => void;
+    const fn = () => { calls++; return new Promise<string>((r) => (release = r)); };
+    const a = inflight(pending, 'detail:nvidia', fn);
+    const b = inflight(pending, 'detail:nvidia', fn);
+    const other = inflight(pending, 'detail:tesla', async () => 'tesla');
+    expect([a.owner, b.owner, other.owner]).toEqual([true, false, true]);
+    release('nvidia');
+    expect(await Promise.all([a.promise, b.promise, other.promise])).toEqual(['nvidia', 'nvidia', 'tesla']);
+    expect(calls).toBe(1);
+    expect(pending.size).toBe(0);
+    expect(inflight(pending, 'detail:nvidia', async () => 'again').owner).toBe(true);
+  });
+
+  it('hands a failure to every waiter and clears the entry so the next call retries', async () => {
+    const pending = new Map<string, Promise<unknown>>();
+    const fail = async () => { throw new Error('upstream down'); };
+    const a = inflight(pending, 'k', fail);
+    const b = inflight(pending, 'k', fail);
+    await expect(a.promise).rejects.toThrow('upstream down');
+    await expect(b.promise).rejects.toThrow('upstream down');
+    expect(pending.size).toBe(0);
+  });
+});
+
+describe('serve-stale rule', () => {
+  const now = 1_800_000_000_000;
+  const ago = (seconds: number) => now - seconds * 1000;
+
+  it('is fresh inside the TTL, stale up to an hour old, then worthless', () => {
+    expect(freshness(ago(0), 300, now)).toBe('fresh');
+    expect(freshness(ago(299), 300, now)).toBe('fresh');
+    expect(freshness(ago(300), 300, now)).toBe('stale');
+    expect(freshness(ago(3599), 300, now)).toBe('stale');
+    expect(freshness(ago(3600), 300, now)).toBe('expired');
+    expect(freshness(ago(86_400), 20, now)).toBe('expired');
+  });
+
+  it('has no stale window for data cached longer than an hour', () => {
+    expect(freshness(ago(3600), 21_600, now)).toBe('fresh');
+    expect(freshness(ago(21_600), 21_600, now)).toBe('expired');
+  });
+
+  it('covers upstream trouble only, never a real 4xx answer', () => {
+    expect(staleOk(new HttpError(502, 'upstream_rate_limited', 'CoinGecko rate limit reached'))).toBe(true);
+    expect(staleOk(new HttpError(502, 'upstream_unreachable', 'timeout'))).toBe(true);
+    expect(staleOk(new HttpError(404, 'not_found', 'gone'))).toBe(false);
+    expect(staleOk(new HttpError(400, 'bad_request', 'bad'))).toBe(false);
+    expect(staleOk(new Error('bug'))).toBe(false);
   });
 });

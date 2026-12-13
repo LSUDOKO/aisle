@@ -2,18 +2,26 @@ import { matchBrand } from './brands';
 import {
   HttpError,
   ISSUERS,
+  buildHoldings,
   buildStocks,
+  cgAvgBuy,
+  cgBalances,
   detailSolTokens,
-  gapPct,
-  groupTokens,
+  STALE_MAX_AGE_S,
+  freshness,
+  inflight,
   isBarcode,
   isRwaId,
   isSolAddress,
   issuerSolTokens,
+  movers,
   num,
   pickPool,
   pickToken,
+  poolHealth,
+  staleOk,
   toMarketRow,
+  type Balance,
   type IssuerToken,
   type MarketRow,
   type Pool,
@@ -107,20 +115,61 @@ function jupiter(rc: Rc, path: string, init: RequestInit = {}) {
 
 // ---------- cache ----------
 
-/** Workers Cache API around a fetcher. Errors throw before `put`, and `undefined` ("nothing there yet") is not stored. */
-async function cached<T>(rc: Rc, key: string, ttl: number, fn: () => Promise<T>): Promise<T> {
+// Calls in flight in this isolate, by cache key. Detail, chart and trades of one stock arrive together and
+// all need /rwas/{id}: the first one fetches, the others wait for it.
+const pending = new Map<string, Promise<unknown>>();
+const GONE = Symbol('gone');
+
+// In-memory copy in front of the Cache API (which does nothing on workers.dev). Lives as long as the isolate.
+const memory = new Map<string, { t: number; v: unknown }>();
+const MEMORY_MAX = 500;
+
+function remember(key: string, entry: { t: number; v: unknown }) {
+  memory.delete(key);
+  memory.set(key, entry);
+  if (memory.size > MEMORY_MAX) memory.delete(memory.keys().next().value!); // oldest insert goes first
+}
+
+/**
+ * Memory, then Workers Cache API, then the fetcher. Errors and `undefined` ("nothing there yet") are not stored.
+ * If the fetcher fails on upstream trouble and a copy under an hour old exists, that copy is served instead.
+ * `dated: false` keeps slow-moving reference data (the 6 h mint map) from dragging `fetchedAt` back by hours.
+ */
+async function cached<T>(rc: Rc, key: string, ttl: number, fn: () => Promise<T>, dated = true): Promise<T> {
   const req = new Request(`https://cache.aisle.internal/v1/${encodeURIComponent(key)}`);
-  const hit = await caches.default.match(req);
-  if (hit) {
-    const { t, v } = (await hit.json()) as { t: number; v: T };
-    rc.oldest = Math.min(rc.oldest, t);
-    return v;
+  let entry = memory.get(key) as { t: number; v: T } | undefined;
+  if (!entry || freshness(entry.t, ttl, Date.now()) !== 'fresh') {
+    const hit = await caches.default.match(req).catch(() => undefined);
+    const stored = hit ? ((await hit.json()) as { t: number; v: T }) : undefined;
+    if (stored && (!entry || stored.t > entry.t)) remember(key, (entry = stored));
+  }
+  const use = (e: { t: number; v: T }) => {
+    if (dated) rc.oldest = Math.min(rc.oldest, e.t);
+    return e.v;
+  };
+  if (entry && freshness(entry.t, ttl, Date.now()) === 'fresh') return use(entry);
+
+  const call = inflight(pending, key, fn);
+  let v: T;
+  try {
+    if (call.owner) {
+      v = await call.promise;
+    } else {
+      // The call belongs to another request. If that one fails or its client hangs up, do the work here instead.
+      const got = await Promise.race([call.promise.catch(() => GONE), new Promise<typeof GONE>((r) => setTimeout(() => r(GONE), 12_000))]);
+      v = got === GONE ? await fn() : (got as T);
+    }
+  } catch (e) {
+    if (entry && staleOk(e) && freshness(entry.t, ttl, Date.now()) === 'stale') return use(entry);
+    throw e;
   }
   rc.miss = true;
-  const v = await fn();
-  if (v !== undefined) {
-    const body = JSON.stringify({ t: Date.now(), v });
-    rc.ctx.waitUntil(caches.default.put(req, new Response(body, { headers: { 'content-type': 'application/json', 'cache-control': `max-age=${ttl}` } })));
+  if (call.owner && v !== undefined) {
+    const fresh = { t: Date.now(), v };
+    remember(key, fresh);
+    // Kept for at least an hour so a stale copy survives its TTL; freshness is judged from `t`, not by the cache.
+    const headers = { 'content-type': 'application/json', 'cache-control': `max-age=${Math.max(ttl, STALE_MAX_AGE_S)}` };
+    rc.ctx.waitUntil(caches.default.put(req, new Response(JSON.stringify(fresh), { headers })).catch(() => {}));
   }
   return v;
 }
@@ -128,19 +177,21 @@ async function cached<T>(rc: Rc, key: string, ttl: number, fn: () => Promise<T>)
 // ---------- data ----------
 
 /**
- * Every tokenized stock CoinGecko lists, 250 a page, biggest market cap first.
- * There were 4 pages (856 stocks) on 2026-12-13, so those are fetched together; more are followed one by one.
+ * Every tokenized stock CoinGecko lists, 250 a page, biggest market cap first: 4 pages (856 stocks) on
+ * 2026-12-13, fetched together. Pages are used up to the first one that fails, so a rate limit costs only the
+ * small-cap tail; the first page must load.
+ * ponytail: fixed at 4 pages to bound cold work. Raise it when the list passes 1000 stocks.
  */
 async function markets(rc: Rc): Promise<MarketRow[]> {
-  const page = (n: number) =>
-    cached(rc, `markets:${n}`, 5 * MIN, async () => ((await cg(rc, `/rwas/markets?asset_type=stock&per_page=250&page=${n}`)) as any[]).map(toMarketRow));
-  const head = await Promise.allSettled([1, 2, 3, 4].map(page));
+  const pages = await Promise.allSettled(
+    [1, 2, 3, 4].map((n) =>
+      cached(rc, `markets:${n}`, 5 * MIN, async () => ((await cg(rc, `/rwas/markets?asset_type=stock&per_page=250&page=${n}`)) as any[]).map(toMarketRow)),
+    ),
+  );
   const out: MarketRow[] = [];
-  for (let n = 1; n <= 8; n++) {
-    const r = head[n - 1] ?? (await Promise.allSettled([page(n)]))[0]!;
+  for (const [i, r] of pages.entries()) {
     if (r.status === 'rejected') {
-      // ponytail: a rate limit on a later page costs only the small-cap tail; the first page must load.
-      if (n === 1) throw r.reason;
+      if (i === 0) throw r.reason;
       break;
     }
     out.push(...r.value);
@@ -152,7 +203,7 @@ async function markets(rc: Rc): Promise<MarketRow[]> {
 /** Solana tokens of every stock issuer, each issuer cached 6 h on its own so one failure does not lose the rest. */
 async function solTokens(rc: Rc): Promise<IssuerToken[]> {
   const res = await Promise.allSettled(
-    ISSUERS.map((i) => cached(rc, `issuer:${i.id}`, 360 * MIN, async () => issuerSolTokens(i.id, await cg(rc, `/rwas/issuers/${i.id}`)))),
+    ISSUERS.map((i) => cached(rc, `issuer:${i.id}`, 360 * MIN, async () => issuerSolTokens(i.id, await cg(rc, `/rwas/issuers/${i.id}`)), false)),
   );
   const ok = res.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
   if (!ok.length) throw (res.find((r) => r.status === 'rejected') as PromiseRejectedResult).reason;
@@ -200,8 +251,8 @@ const requirePool = (rc: Rc, id: string) =>
 
 // ---------- handlers ----------
 
-async function stockList(rc: Rc, url: URL) {
-  const q = url.searchParams.get('q') ?? undefined;
+async function stockList(rc: Rc, url?: URL) {
+  const q = url?.searchParams.get('q') ?? undefined;
   if (q !== undefined && q.length > 50) throw bad('q must be 50 characters or fewer');
   const u = await universe(rc);
   return buildStocks(u.markets, u.tokens, q);
@@ -219,7 +270,7 @@ async function stockDetail(rc: Rc, id: string) {
     issuer: token.issuer,
     tokens: tokens.map(({ symbol, name, mint, issuer }) => ({ symbol, name, mint, issuer })),
     pool,
-    gapPct: gapPct(pool?.priceUsd, d.price),
+    ...poolHealth(pool, d.price),
   };
 }
 
@@ -282,48 +333,70 @@ async function scan(rc: Rc, barcode: string) {
 
 const TOKEN_PROGRAMS = ['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'];
 
-async function wallet(rc: Rc, address: string) {
-  if (!isSolAddress(address)) throw bad('address must be a base58 Solana address (32 to 44 characters)');
+/** Balances from CoinGecko's onchain wallet endpoint (paid plans). 100 a page, biggest value first, at most 500. */
+async function cgWalletBalances(rc: Rc, address: string): Promise<Balance[]> {
+  const page = (n: number) => cg(rc, `/onchain/wallets/${address}/balances?networks=solana&token_type=non_native&per_page=100&page=${n}`);
+  const first = await page(1);
+  const pages = Math.min(5, Math.ceil((num(first?.data?.attributes?.total_holdings) ?? 0) / 100));
+  const rest = await Promise.all(Array.from({ length: Math.max(0, pages - 1) }, (_, i) => page(i + 2)));
+  return [first, ...rest].flatMap(cgBalances);
+}
+
+/** Balances from Solana RPC, SPL Token and Token-2022. Amounts are the UI amounts a wallet app shows. */
+async function rpcWalletBalances(rc: Rc, address: string): Promise<Balance[]> {
   const rpc = rc.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com';
   // The public RPC answers 403 to anything carrying the CF-Worker header, which every deployed Worker sends.
   const rpcLabel = rc.env.SOLANA_RPC_URL ? 'Solana RPC' : 'Public Solana RPC (it blocks Cloudflare Workers, set SOLANA_RPC_URL)';
-  const balances = await cached(rc, `wallet:${address}`, 20, async () => {
-    const replies = await Promise.all(
-      TOKEN_PROGRAMS.map((programId) =>
-        up(rpcLabel, rpc, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', 'user-agent': UA },
-          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getTokenAccountsByOwner', params: [address, { programId }, { encoding: 'jsonParsed' }] }),
-        }),
-      ),
-    );
-    const byMint: Record<string, number> = {};
-    for (const r of replies) {
-      if (r.error) {
-        if (r.error.code === -32602) throw bad('address is not a valid Solana public key');
-        throw new HttpError(502, 'upstream_error', `Solana RPC: ${r.error.message ?? 'error'}`);
-      }
-      for (const acc of r.result?.value ?? []) {
-        const info = acc.account?.data?.parsed?.info;
-        const amount = num(info?.tokenAmount?.uiAmountString) ?? 0;
-        if (info?.mint && amount > 0) byMint[info.mint] = (byMint[info.mint] ?? 0) + amount;
-      }
+  const replies = await Promise.all(
+    TOKEN_PROGRAMS.map((programId) =>
+      up(rpcLabel, rpc, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'user-agent': UA },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getTokenAccountsByOwner', params: [address, { programId }, { encoding: 'jsonParsed' }] }),
+      }),
+    ),
+  );
+  const byMint: Record<string, number> = {};
+  for (const r of replies) {
+    if (r.error) {
+      if (r.error.code === -32602) throw bad('address is not a valid Solana public key');
+      throw new HttpError(502, 'upstream_error', `Solana RPC: ${r.error.message ?? 'error'}`);
     }
-    return byMint;
-  });
-  const u = await universe(rc);
-  const rows = new Map(u.markets.map((m) => [m.id, m]));
-  const holdings = [];
-  for (const [id, tokens] of groupTokens(u.markets, u.tokens)) {
-    const m = rows.get(id)!;
-    for (const t of tokens) {
-      const amount = balances[t.mint];
-      if (!amount) continue;
-      holdings.push({ id, symbol: m.symbol, name: m.name, image: m.image, mint: t.mint, amount, price: m.price, valueUsd: m.price === null ? null : amount * m.price, change24h: m.change24h });
+    for (const acc of r.result?.value ?? []) {
+      const info = acc.account?.data?.parsed?.info;
+      const amount = num(info?.tokenAmount?.uiAmountString) ?? 0;
+      if (info?.mint && amount > 0) byMint[info.mint] = (byMint[info.mint] ?? 0) + amount;
     }
   }
-  holdings.sort((a, b) => (b.valueUsd ?? 0) - (a.valueUsd ?? 0));
-  return { totalUsd: holdings.reduce((s, h) => s + (h.valueUsd ?? 0), 0), holdings };
+  return Object.entries(byMint).map(([mint, amount]) => ({ mint, amount, valueUsd: null, tokenPriceUsd: null }));
+}
+
+async function wallet(rc: Rc, address: string): Promise<[data: unknown, source: string]> {
+  if (!isSolAddress(address)) throw bad('address must be a base58 Solana address (32 to 44 characters)');
+  const keyed = Boolean(rc.env.COINGECKO_API_KEY);
+  const read = cached(rc, `wallet:${address}`, 20, async () => {
+    if (keyed) {
+      try {
+        return { via: 'coingecko' as const, balances: await cgWalletBalances(rc, address) };
+      } catch (e) {
+        // Not on the plan, rate limited or down. Without an RPC of our own there is nothing to fall back to:
+        // the public RPC refuses Workers, so trying it would only double the wait.
+        if (!rc.env.SOLANA_RPC_URL) throw e;
+      }
+    }
+    return { via: 'rpc' as const, balances: await rpcWalletBalances(rc, address) };
+  });
+  // Cost basis is a bonus (the 300 tokens the wallet bought most of; enough for anyone but a trading bot): slow or missing PnL data must never cost the user their balances. CoinGecko can take
+  // far longer than 4 s the first time it sees a busy wallet, so the answer goes out without it and the call
+  // finishes in the background for the next poll.
+  const costs: Promise<Record<string, number> | null> = keyed
+    ? cached(rc, `walletpnl:${address}`, MIN, async () => cgAvgBuy(await cg(rc, `/onchain/wallets/${address}/pnl?networks=solana&sort=total_buy_usd_desc&per_page=300`))).catch(() => null)
+    : Promise.resolve(null);
+  rc.ctx.waitUntil(costs);
+  const inTime = Promise.race([costs, new Promise<null>((r) => setTimeout(() => r(null), 4000))]);
+  const [{ via, balances }, avgBuy, u] = await Promise.all([read, inTime, universe(rc)]);
+  const data = buildHoldings(u.markets, u.tokens, balances, via === 'coingecko' ? avgBuy : null);
+  return [data, via === 'coingecko' ? CG : `Solana RPC, ${CG}`];
 }
 
 async function fiat(rc: Rc, url: URL) {
@@ -388,6 +461,7 @@ async function route(rc: Rc, req: Request, url: URL): Promise<[data: unknown, so
   if (!get) throw new HttpError(405, 'method_not_allowed', 'use GET');
   if (v === 'v1') {
     if (res === 'stocks' && seg.length === 2) return [await stockList(rc, url), CG];
+    if (res === 'movers' && seg.length === 2) return [movers(await stockList(rc)), CG];
     if (res === 'stocks' && seg.length === 3) return [await stockDetail(rc, a!), CG];
     if (res === 'stocks' && seg.length === 4 && b === 'chart') return [await stockChart(rc, a!, url), CG];
     if (res === 'stocks' && seg.length === 4 && b === 'trades') return [await stockTrades(rc, a!), CG];
@@ -397,7 +471,7 @@ async function route(rc: Rc, req: Request, url: URL): Promise<[data: unknown, so
       if (!q || q.length > 100) throw bad('q must be 1 to 100 characters');
       return [{ match: await match(rc, { brands: q }) }, CG];
     }
-    if (res === 'wallet' && seg.length === 3) return [await wallet(rc, a!), CG];
+    if (res === 'wallet' && seg.length === 3) return wallet(rc, a!);
     if (res === 'fiat' && seg.length === 2) return [await fiat(rc, url), CG];
     if (res === 'quote' && seg.length === 2) return [await quote(rc, url), 'Jupiter'];
   }

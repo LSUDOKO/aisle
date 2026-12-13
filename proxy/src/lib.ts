@@ -197,3 +197,144 @@ export function gapPct(poolPriceUsd: number | null | undefined, price: number | 
   if (poolPriceUsd == null || price == null || !Number.isFinite(poolPriceUsd) || !Number.isFinite(price) || price === 0) return null;
   return Math.round(((poolPriceUsd - price) / price) * 1e6) / 1e4;
 }
+
+const STALE_VOLUME_USD = 500;
+const STALE_LIQUIDITY_USD = 5000;
+const STALE_GAP_PCT = 25;
+
+/**
+ * The gap to show for a pool, or `poolStale` when the pool cannot be trusted for one:
+ * under $500 traded in 24 h, under $5000 of liquidity, or a price more than 25 % away from the stock.
+ * A stale pool gets no gap. No pool at all is not "stale": both come back empty.
+ */
+export function poolHealth(pool: Pool | null | undefined, price: number | null | undefined): { gapPct: number | null; poolStale: boolean } {
+  if (!pool) return { gapPct: null, poolStale: false };
+  const gap = gapPct(pool.priceUsd, price);
+  const poolStale = (pool.volume24hUsd ?? 0) < STALE_VOLUME_USD || (pool.liquidityUsd ?? 0) < STALE_LIQUIDITY_USD || (gap !== null && Math.abs(gap) > STALE_GAP_PCT);
+  return { gapPct: poolStale ? null : gap, poolStale };
+}
+
+/** Top movers among stocks that actually trade (24 h volume over $10k), so dead tokens do not top the lists. */
+export function movers(stocks: Stock[], n = 5): { gainers: Stock[]; losers: Stock[]; active: Stock[] } {
+  const live = stocks.filter((s) => (s.volume24h ?? 0) > 10_000);
+  const moved = live.filter((s): s is Stock & { change24h: number } => s.change24h !== null);
+  return {
+    gainers: moved.filter((s) => s.change24h > 0).sort((a, b) => b.change24h - a.change24h).slice(0, n),
+    losers: moved.filter((s) => s.change24h < 0).sort((a, b) => a.change24h - b.change24h).slice(0, n),
+    active: [...live].sort((a, b) => (b.volume24h ?? 0) - (a.volume24h ?? 0)).slice(0, n),
+  };
+}
+
+// ---------- wallet ----------
+
+/** One token balance of a wallet. `valueUsd` / `tokenPriceUsd` are that token's own market value, when the source knows it. */
+export interface Balance {
+  mint: string;
+  amount: number;
+  valueUsd: number | null;
+  tokenPriceUsd: number | null;
+}
+
+/** CoinGecko /onchain/wallets/{address}/balances -> Solana balances above zero. */
+export function cgBalances(resp: any): Balance[] {
+  const out: Balance[] = [];
+  for (const b of resp?.data?.attributes?.balances ?? []) {
+    if (b?.network !== 'solana' || !b.address) continue;
+    const raw = num(b.balance_raw);
+    const amount = num(b.balance) ?? (raw !== null && num(b.decimals) !== null ? raw / 10 ** Number(b.decimals) : null);
+    if (!amount || amount <= 0) continue;
+    out.push({ mint: b.address, amount, valueUsd: num(b.value_usd), tokenPriceUsd: num(b.price_usd) });
+  }
+  return out;
+}
+
+/** CoinGecko /onchain/wallets/{address}/pnl -> mint -> average buy price in USD, for tokens the wallet has bought. */
+export function cgAvgBuy(resp: any): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const t of resp?.data?.attributes?.token_stats ?? []) {
+    const avg = num(t?.average_buy_price_usd);
+    if (t?.network === 'solana' && t.address && avg !== null && avg > 0 && (num(t.total_buy_count) ?? 0) > 0) out[t.address] = avg;
+  }
+  return out;
+}
+
+export interface Holding {
+  id: string;
+  symbol: string;
+  name: string;
+  image: string | null;
+  mint: string;
+  tokenSymbol: string;
+  issuer: string;
+  amount: number;
+  price: number | null;
+  tokenPriceUsd: number | null;
+  valueUsd: number | null;
+  change24h: number | null;
+  costUsd: number | null;
+  pnlUsd: number | null;
+  pnlPct: number | null;
+}
+
+/**
+ * Wallet balances joined against every Solana stock mint: one row per mint, biggest value first.
+ * ponytail: cost is "amount held x average buy price", so tokens that were transferred in count at the
+ * wallet's average buy price. CoinGecko's own unrealized PnL is not used: it is worked out on bought minus
+ * sold, which is wrong for any wallet that moved tokens in or out.
+ */
+export function buildHoldings(markets: MarketRow[], tokens: IssuerToken[], balances: Balance[], avgBuy?: Record<string, number> | null) {
+  const held = new Map(balances.map((b) => [b.mint, b]));
+  const rows = new Map(markets.map((m) => [m.id, m]));
+  const holdings: Holding[] = [];
+  for (const [id, list] of groupTokens(markets, tokens)) {
+    const m = rows.get(id)!;
+    for (const t of list) {
+      const b = held.get(t.mint);
+      if (!b || !(b.amount > 0)) continue;
+      const valueUsd = b.valueUsd ?? (m.price === null ? null : b.amount * m.price);
+      const avg = avgBuy?.[t.mint];
+      const costUsd = avg ? b.amount * avg : null;
+      const pnlUsd = costUsd !== null && valueUsd !== null ? valueUsd - costUsd : null;
+      holdings.push({
+        id, symbol: m.symbol, name: m.name, image: m.image, mint: t.mint, tokenSymbol: t.symbol, issuer: t.issuer,
+        amount: b.amount, price: m.price, tokenPriceUsd: b.tokenPriceUsd, valueUsd, change24h: m.change24h,
+        costUsd, pnlUsd, pnlPct: pnlUsd !== null && costUsd ? Math.round((pnlUsd / costUsd) * 1e6) / 1e4 : null,
+      });
+    }
+  }
+  holdings.sort((a, b) => (b.valueUsd ?? 0) - (a.valueUsd ?? 0));
+  const known = holdings.filter((h) => h.pnlUsd !== null);
+  return {
+    totalUsd: holdings.reduce((s, h) => s + (h.valueUsd ?? 0), 0),
+    pnlUsd: known.length ? known.reduce((s, h) => s + h.pnlUsd!, 0) : null,
+    holdings,
+  };
+}
+
+// ---------- in-flight dedupe ----------
+
+/**
+ * Join a call that is already running for `key`, or start it. `owner` is true for the caller that started it.
+ * The entry is removed as soon as the call settles, so nothing is held after the fact.
+ */
+export function inflight<T>(pending: Map<string, Promise<unknown>>, key: string, fn: () => Promise<T>): { promise: Promise<T>; owner: boolean } {
+  const running = pending.get(key) as Promise<T> | undefined;
+  if (running) return { promise: running, owner: false };
+  const promise = fn().finally(() => pending.delete(key));
+  pending.set(key, promise);
+  return { promise, owner: true };
+}
+
+// ---------- cache rules ----------
+
+export const STALE_MAX_AGE_S = 3600;
+
+/** What a cached value fetched at `t` (ms) is worth now: usable as is, usable only if a refresh fails, or nothing. */
+export function freshness(t: number, ttlSeconds: number, now: number): 'fresh' | 'stale' | 'expired' {
+  const age = (now - t) / 1000;
+  if (age < ttlSeconds) return 'fresh';
+  return age < STALE_MAX_AGE_S ? 'stale' : 'expired';
+}
+
+/** Serve-stale applies to upstream trouble (429, 5xx, timeout: all surface as 502), never to 4xx such as "not found". */
+export const staleOk = (err: unknown): boolean => err instanceof HttpError && err.status === 502;

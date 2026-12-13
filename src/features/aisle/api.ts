@@ -38,6 +38,8 @@ export interface StockDetail extends Stock {
   high24h: number | null
   low24h: number | null
   pool: StockPool | null
+  // True when the pool is too thin or too quiet for its price to mean anything; gapPct is null then.
+  poolStale?: boolean
   sparkline7d: number[]
   tokens: { issuer: string | null; mint: string; name: string; symbol: string }[]
 }
@@ -71,17 +73,31 @@ export interface ScanResult {
 export interface Holding {
   amount: number
   change24h: number | null
+  costUsd?: number | null
+  // Price of the token actually held. xStocks carry a multiplier, so it can differ from the share price.
+  tokenPriceUsd?: number | null
   id: string
   image: string | null
+  issuer?: string | null
   mint: string
   name: string
+  pnlPct?: number | null
+  pnlUsd?: number | null
   price: number | null
   symbol: string
+  tokenSymbol?: string | null
   valueUsd: number | null
+}
+
+export interface Movers {
+  active: Stock[]
+  gainers: Stock[]
+  losers: Stock[]
 }
 
 export interface WalletHoldings {
   holdings: Holding[]
+  pnlUsd?: number | null
   totalUsd: number
 }
 
@@ -135,6 +151,7 @@ export const api = {
   chart: (id: string, range: '1d' | '7d' | '30d') =>
     get<{ points: ChartPoint[] }>(`/v1/stocks/${q(id)}/chart?range=${range}`),
   fiat: (vs: string) => get<{ rates: Record<string, number> }>(`/v1/fiat?vs=${q(vs)}`),
+  movers: () => get<Movers>('/v1/movers'),
   match: (text: string) => get<{ match: BrandMatch | null }>(`/v1/match?q=${q(text)}`),
   quote: (p: { amount: string; inputMint: string; outputMint: string; slippageBps: number }) =>
     get<Quote>(
