@@ -1,13 +1,26 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
 import type { Account } from '@wallet-ui/react-native-kit'
 import { useRouter } from 'expo-router'
-import { Card } from 'heroui-native/card'
-import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native'
+import { cn } from 'heroui-native/utils'
+import { Fragment } from 'react'
+import { Pressable, Text, View } from 'react-native'
 
+import type { Holding } from '@/features/aisle/api'
 import { formatFiat, formatPct, formatShares, formatUsd } from '@/features/aisle/format'
 import { useFiatRate, useHoldings } from '@/features/aisle/queries'
 import { useCurrency } from '@/features/aisle/storage'
 import { Attribution } from '@/features/aisle/ui/attribution'
+import {
+  Cta,
+  Delta,
+  EmptyState,
+  Label,
+  Money,
+  Paper,
+  Perforation,
+  Skeleton,
+  TokenAvatar,
+} from '@/features/aisle/ui/kit'
+import { copy, IconButton, Notice } from '@/features/stock/ui/pieces'
 import { formatError } from '@/features/wallet/util/format-error'
 
 export function BasketFeatureHoldings({ account }: { account: Account }) {
@@ -15,72 +28,124 @@ export function BasketFeatureHoldings({ account }: { account: Account }) {
   const holdings = useHoldings(account.address)
   const [currency] = useCurrency()
   const rate = useFiatRate(currency)
-  const total = holdings.data?.totalUsd ?? 0
-  const local = currency === 'usd' ? null : formatFiat(total, currency, rate.data)
+  const data = holdings.data
+  const rows = data?.holdings ?? []
+  const local = currency === 'usd' ? null : formatFiat(data?.totalUsd, currency, rate.data)
 
   return (
-    <Card className="gap-3 p-4">
-      <View className="flex-row items-center gap-2">
-        <Ionicons color="#12B76A" name="basket-outline" size={22} />
-        <Card.Title className="flex-1 text-xl font-bold">Your basket</Card.Title>
-        <Pressable
-          accessibilityLabel="Refresh basket"
-          accessibilityRole="button"
-          className="h-11 w-11 items-center justify-center"
+    <Paper>
+      <View className="flex-row items-center">
+        <Label className="flex-1">Basket value</Label>
+        <IconButton
+          busy={holdings.isFetching}
+          icon="refresh-outline"
+          label="Refresh basket"
           onPress={() => void holdings.refetch()}
-        >
-          <Ionicons color="#12B76A" name={holdings.isFetching ? 'sync-outline' : 'refresh-outline'} size={20} />
-        </Pressable>
+        />
       </View>
 
       {holdings.isLoading ? (
-        <ActivityIndicator />
-      ) : holdings.isError && !holdings.data ? (
-        <Text className="text-sm text-red-600 dark:text-red-400">{formatError(holdings.error)}</Text>
+        <View accessibilityLabel="Loading your basket" accessible className="gap-3">
+          <Skeleton className="h-10 w-44" />
+          <Skeleton className="h-4 w-36" />
+          <Skeleton className="h-12" />
+          <Skeleton className="h-12" />
+        </View>
+      ) : !data ? (
+        <Notice
+          action={
+            <Cta
+              icon="refresh"
+              loading={holdings.isFetching}
+              onPress={() => void holdings.refetch()}
+              variant="secondary"
+            >
+              Try again
+            </Cta>
+          }
+          title="Could not load your basket"
+          tone="down"
+        >
+          {formatError(holdings.error)}
+        </Notice>
       ) : (
         <>
           <View>
-            <Text className="text-3xl font-extrabold text-neutral-900 dark:text-white">{formatUsd(total, 2)}</Text>
-            <Text className="text-sm text-neutral-500 dark:text-neutral-400">
-              {local ? `≈ ${local} · ` : ''}in tokenized stocks
+            <Money className="text-4xl font-extrabold">{formatUsd(data.totalUsd, 2)}</Money>
+            <Text className={cn('min-h-5 text-sm', copy.soft)}>
+              {local ? `About ${local}, in ` : 'In '}
+              {rows.length === 1 ? '1 tokenized stock' : `${rows.length} tokenized stocks`}
             </Text>
           </View>
-          {holdings.data?.holdings.length === 0 ? (
-            <Text className="text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
-              No tokenized stocks in this wallet yet. Scan something you bought today and own a piece of who made it.
-            </Text>
+          {typeof data.pnlUsd === 'number' ? <Pnl className="text-sm" usd={data.pnlUsd} /> : null}
+          {holdings.isError ? (
+            <Notice tone="warn">These are the last values Aisle received. The latest refresh failed.</Notice>
           ) : null}
-          {holdings.data?.holdings.map((holding) => (
-            <Pressable
-              accessibilityRole="button"
-              className="flex-row items-center gap-3 border-t border-neutral-100 pt-3 dark:border-neutral-900"
-              key={holding.mint}
-              onPress={() => router.push(`/market/${holding.id}`)}
-            >
-              {holding.image ? (
-                <Image
-                  accessibilityIgnoresInvertColors
-                  className="h-9 w-9 rounded-full bg-neutral-200"
-                  source={{ uri: holding.image }}
-                />
-              ) : null}
-              <View className="flex-1">
-                <Text className="font-semibold text-neutral-900 dark:text-white">{holding.name}</Text>
-                <Text className="text-xs text-neutral-500 dark:text-neutral-400">
-                  {formatShares(holding.amount)} shares · {formatUsd(holding.price, 2)}
-                </Text>
-              </View>
-              <View className="items-end">
-                <Text className="font-semibold text-neutral-900 dark:text-white">{formatUsd(holding.valueUsd, 2)}</Text>
-                <Text className={(holding.change24h ?? 0) >= 0 ? 'text-xs text-green-600' : 'text-xs text-red-500'}>
-                  {formatPct(holding.change24h)}
-                </Text>
-              </View>
-            </Pressable>
-          ))}
+          <Perforation />
+          {rows.length === 0 ? (
+            <EmptyState
+              action={
+                <Cta icon="barcode-outline" onPress={() => router.push('/')}>
+                  Scan a product
+                </Cta>
+              }
+              body="Scan something you bought today and own a piece of the company that made it."
+              icon="basket-outline"
+              title="Nothing in the basket yet"
+            />
+          ) : (
+            <View className="gap-1">
+              {rows.map((holding, index) => (
+                <Fragment key={holding.mint}>
+                  {index > 0 ? <Perforation /> : null}
+                  <HoldingRow holding={holding} onPress={() => router.push(`/market/${holding.id}`)} />
+                </Fragment>
+              ))}
+            </View>
+          )}
         </>
       )}
       <Attribution />
-    </Card>
+    </Paper>
+  )
+}
+
+// Gain or loss against the wallet's average buy price. The word carries the direction, not the colour alone.
+function Pnl({ className, pct, usd }: { className: string; pct?: number | null; usd: number }) {
+  const up = usd >= 0
+  return (
+    <Money className={cn(className, up ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400')}>
+      {up ? 'Up' : 'Down'} {formatUsd(Math.abs(usd), 2)}
+      {typeof pct === 'number' ? ` (${formatPct(pct)})` : ''} on what you paid
+    </Money>
+  )
+}
+
+function HoldingRow({ holding, onPress }: { holding: Holding; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityHint="Opens the stock page."
+      accessibilityLabel={`${holding.name}, ${formatShares(holding.amount)} shares worth ${formatUsd(holding.valueUsd, 2)}, ${formatPct(holding.change24h)} in 24 hours`}
+      accessibilityRole="button"
+      className="min-h-14 flex-row items-center gap-3 py-1 active:opacity-60"
+      onPress={onPress}
+    >
+      <TokenAvatar image={holding.image} symbol={holding.symbol} />
+      <View className="flex-1 gap-0.5">
+        <Text className={cn('text-base font-semibold', copy.strong)} numberOfLines={1}>
+          {holding.name}
+        </Text>
+        <Money className={cn('text-xs', copy.soft)}>
+          {formatShares(holding.amount)} at {formatUsd(holding.tokenPriceUsd ?? holding.price, 2)}
+        </Money>
+        {typeof holding.pnlUsd === 'number' ? (
+          <Pnl className="text-xs" pct={holding.pnlPct} usd={holding.pnlUsd} />
+        ) : null}
+      </View>
+      <View className="items-end gap-0.5">
+        <Money className="text-base font-semibold">{formatUsd(holding.valueUsd, 2)}</Money>
+        <Delta className="text-xs" value={holding.change24h} />
+      </View>
+    </Pressable>
   )
 }

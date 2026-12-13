@@ -1,15 +1,10 @@
-import { Alert } from 'heroui-native'
-
+import { Notice } from '@/features/stock/ui/pieces'
 import type { ToolsActionStatus } from '@/features/tools/ui/tools-ui-action-card'
 
 export function ToolsUiStatusAlert({ description, status, title }: ToolsActionStatus) {
   return (
-    <Alert status={status}>
-      <Alert.Indicator />
-      <Alert.Content>
-        <Alert.Title>{title}</Alert.Title>
-        <Alert.Description>{description}</Alert.Description>
-      </Alert.Content>
-    </Alert>
+    <Notice selectable title={title} tone={status === 'danger' ? 'down' : 'up'}>
+      {description}
+    </Notice>
   )
 }

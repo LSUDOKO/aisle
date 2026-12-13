@@ -1,5 +1,6 @@
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 
+import { EmptyState } from '@/features/aisle/ui/kit'
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 import { ToolsFeatureSignAndSendTransaction } from '@/features/tools/tools-feature-sign-and-send-transaction'
@@ -14,7 +15,7 @@ export function ToolsFeatureWalletActions() {
   const { account, connect } = wallet
 
   return (
-    <ShellUiPage>
+    <ShellUiPage centered={!account} contentClassName="gap-4">
       {account ? (
         <>
           <ToolsFeatureSignAndSendTransaction
@@ -27,9 +28,12 @@ export function ToolsFeatureWalletActions() {
           <ToolsFeatureSignTransaction account={account} client={client} signTransactions={wallet.signTransactions} />
         </>
       ) : (
-        <WalletUiConnectButton connect={connect} size="lg">
-          Connect Wallet
-        </WalletUiConnectButton>
+        <EmptyState
+          action={<WalletUiConnectButton connect={connect}>Connect wallet</WalletUiConnectButton>}
+          body="These actions ask your wallet to sign in, sign a message or send a memo. Connect one to try them."
+          icon="construct-outline"
+          title="No wallet connected"
+        />
       )}
     </ShellUiPage>
   )

@@ -1,99 +1,98 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
 import type { SolanaClusterId } from '@wallet-ui/react-native-kit'
+import { cn } from 'heroui-native/utils'
 import { useState } from 'react'
-import { Button } from 'heroui-native/button'
-import { Card } from 'heroui-native/card'
-import { Input } from 'heroui-native/input'
-import { Text, View } from 'react-native'
+import { Text, TextInput, View } from 'react-native'
 
+import { Cta, Label, Paper } from '@/features/aisle/ui/kit'
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
-import { AppClusterSwitcher } from '@/features/core/ui/app-cluster-switcher'
-import { useTheme } from '@/features/shell/data-access/use-theme'
+import { ClusterUiList } from '@/features/cluster/ui/cluster-ui-list'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
+import { CardTitle, copy, inputClass, Notice, placeholderColor } from '@/features/stock/ui/pieces'
+
+type Status = { ok: boolean; text: string }
 
 export function SettingsFeatureCluster() {
   const { cluster, clusters, resetClusters, updateClusterUrl } = useAppCluster()
-  const { tintColor } = useTheme()
   const [selectedClusterId, setSelectedClusterId] = useState<SolanaClusterId>(cluster.id)
   const selectedCluster = clusters.find((item) => item.id === selectedClusterId) ?? clusters[0]
   const [draftUrls, setDraftUrls] = useState<Record<string, string>>({})
-  const [status, setStatus] = useState<string | null>(null)
+  const [status, setStatus] = useState<Status | null>(null)
   const url = selectedCluster ? (draftUrls[selectedCluster.id] ?? selectedCluster.url) : ''
 
   return (
-    <ShellUiPage>
-      <Card className="gap-4 p-5">
-        <Card.Body className="gap-1">
-          <View className="flex-row items-center gap-2">
-            <Ionicons color={tintColor} name="server-outline" size={22} />
-            <Card.Title className="text-xl font-bold">Cluster</Card.Title>
-          </View>
-          <Card.Description className="leading-relaxed">RPC and wallet authorization target.</Card.Description>
-        </Card.Body>
-        <AppClusterSwitcher
+    <ShellUiPage contentClassName="gap-4">
+      <Paper>
+        <CardTitle icon="server-outline">Cluster</CardTitle>
+        <Text className={cn('text-sm leading-relaxed', copy.body)}>
+          The Solana network your wallet and balances use. Tokenized stocks trade on Mainnet.
+        </Text>
+        <ClusterUiList
           onSelectCluster={(clusterId) => {
             setSelectedClusterId(clusterId)
             setStatus(null)
           }}
           selectedClusterId={selectedClusterId}
         />
-      </Card>
+      </Paper>
       {selectedCluster ? (
-        <Card className="gap-4 p-5">
-          <Card.Body className="gap-1">
-            <View className="flex-row items-center gap-2">
-              <Ionicons color={tintColor} name="link-outline" size={22} />
-              <Card.Title className="text-xl font-bold">{selectedCluster.label} URL</Card.Title>
-            </View>
-            <Card.Description className="leading-relaxed">
-              Leave the URL empty to keep this cluster visible but disabled.
-            </Card.Description>
-          </Card.Body>
-          <Input
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
-            onChangeText={(value) => {
-              setDraftUrls((current) => ({
-                ...current,
-                [selectedCluster.id]: value,
-              }))
-            }}
-            placeholder="RPC URL"
-            value={url}
-          />
-          {status ? <Text className="text-sm text-neutral-600 dark:text-neutral-300">{status}</Text> : null}
-          <View className="gap-3">
-            <Button
-              variant="outline"
-              onPress={() => {
-                try {
-                  updateClusterUrl(selectedCluster.id, url)
-                  setDraftUrls((current) => {
-                    const next = { ...current }
-                    delete next[selectedCluster.id]
-                    return next
-                  })
-                  setStatus(`${selectedCluster.label} URL updated.`)
-                } catch (error) {
-                  setStatus(error instanceof Error ? error.message : 'Unable to update cluster URL.')
-                }
+        <Paper>
+          <CardTitle icon="link-outline">{selectedCluster.label} RPC URL</CardTitle>
+          <View className="gap-2">
+            <Label>RPC URL</Label>
+            <TextInput
+              accessibilityLabel={`RPC URL for ${selectedCluster.label}`}
+              autoCapitalize="none"
+              autoCorrect={false}
+              className={inputClass}
+              keyboardType="url"
+              onChangeText={(value) => {
+                setDraftUrls((current) => ({
+                  ...current,
+                  [selectedCluster.id]: value,
+                }))
               }}
-            >
-              Update URL
-            </Button>
-            <Button
-              variant="ghost"
-              onPress={() => {
-                resetClusters()
-                setDraftUrls({})
-                setStatus('Cluster settings reset to default.')
-              }}
-            >
-              Reset to Default
-            </Button>
+              placeholder="https://"
+              placeholderTextColor={placeholderColor}
+              value={url}
+            />
+            <Text className={cn('text-sm leading-5', copy.soft)}>
+              Leave it empty to keep this cluster listed but switched off.
+            </Text>
           </View>
-        </Card>
+          {status ? <Notice tone={status.ok ? 'up' : 'down'}>{status.text}</Notice> : null}
+          <Cta
+            icon="save-outline"
+            onPress={() => {
+              try {
+                updateClusterUrl(selectedCluster.id, url)
+                setDraftUrls((current) => {
+                  const next = { ...current }
+                  delete next[selectedCluster.id]
+                  return next
+                })
+                setStatus({ ok: true, text: `${selectedCluster.label} URL updated.` })
+              } catch (error) {
+                setStatus({
+                  ok: false,
+                  text: error instanceof Error ? error.message : 'Could not update the cluster URL.',
+                })
+              }
+            }}
+            variant="secondary"
+          >
+            Update URL
+          </Cta>
+          <Cta
+            onPress={() => {
+              resetClusters()
+              setDraftUrls({})
+              setStatus({ ok: true, text: 'All clusters are back to their default URLs.' })
+            }}
+            variant="ghost"
+          >
+            Reset all to default
+          </Cta>
+        </Paper>
       ) : null}
     </ShellUiPage>
   )

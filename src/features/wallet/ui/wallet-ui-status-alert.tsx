@@ -1,4 +1,4 @@
-import { Alert } from 'heroui-native'
+import { Notice } from '@/features/stock/ui/pieces'
 
 type WalletUiStatusAlertProps = {
   description: string
@@ -8,12 +8,8 @@ type WalletUiStatusAlertProps = {
 
 export function WalletUiStatusAlert({ description, status, title }: WalletUiStatusAlertProps) {
   return (
-    <Alert status={status}>
-      <Alert.Indicator />
-      <Alert.Content>
-        <Alert.Title>{title}</Alert.Title>
-        <Alert.Description>{description}</Alert.Description>
-      </Alert.Content>
-    </Alert>
+    <Notice selectable title={title} tone={status === 'danger' ? 'down' : 'up'}>
+      {description}
+    </Notice>
   )
 }

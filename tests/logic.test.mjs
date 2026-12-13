@@ -3,7 +3,7 @@ import { test } from 'node:test'
 
 import { formatFiat, formatPct, formatUsd, liquidityNote, timeAgo } from '../src/features/aisle/format.ts'
 import { alertText, dueAlerts } from '../src/features/alerts/due-alerts.ts'
-import { canAfford } from '../src/features/stock/afford.ts'
+import { canAfford, canSell, percentOfRaw, SELL_PERCENTS } from '../src/features/stock/afford.ts'
 
 const alert = (over) => ({
   createdAt: 1,
@@ -60,4 +60,34 @@ test('buy needs the pay token and SOL for the fee', () => {
   assert.equal(canAfford(wallet, 'sol', 0.008), false)
   assert.equal(canAfford(wallet, 'skr', 500), true)
   assert.equal(canAfford(wallet, 'skr', null), false)
+})
+
+test('sell amount is an exact share of the raw balance', () => {
+  assert.deepEqual([...SELL_PERCENTS], [25, 50, 100])
+  assert.equal(percentOfRaw('1000', 25), 250n)
+  assert.equal(percentOfRaw('1000', 50), 500n)
+  // Rounds down, never sells more than the wallet holds.
+  assert.equal(percentOfRaw('1000000007', 25), 250000001n)
+  assert.equal(percentOfRaw('3', 50), 1n)
+  // 100% is the balance itself: no dust left behind.
+  assert.equal(percentOfRaw('1000000007', 100), 1000000007n)
+  // Past 2^53 a float would lose the last digits.
+  assert.equal(percentOfRaw('123456789012345678901', 50), 61728394506172839450n)
+  assert.equal(percentOfRaw(9007199254740993n, 100), 9007199254740993n)
+})
+
+test('sell amount is zero when there is nothing to sell', () => {
+  assert.equal(percentOfRaw('0', 100), 0n)
+  assert.equal(percentOfRaw('3', 25), 0n)
+  assert.equal(percentOfRaw('1000', 0), 0n)
+  assert.equal(percentOfRaw('1000', -50), 0n)
+  assert.equal(percentOfRaw('1000', 12.5), 0n)
+})
+
+test('sell needs the tokens and SOL for the fee', () => {
+  assert.equal(canSell(250n, 0.003), true)
+  assert.equal(canSell('250', 1), true)
+  assert.equal(canSell(250n, 0.0029), false)
+  assert.equal(canSell(0n, 1), false)
+  assert.equal(canSell('0', 1), false)
 })

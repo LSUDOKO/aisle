@@ -1,11 +1,10 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
 import type { Account, useMobileWallet } from '@wallet-ui/react-native-kit'
-import { Link } from 'expo-router'
-import { Button } from 'heroui-native/button'
+import { useRouter } from 'expo-router'
 import { View } from 'react-native'
 
+import { Paper } from '@/features/aisle/ui/kit'
 import { BasketFeatureHoldings } from '@/features/basket/basket-feature-holdings'
-import { useTheme } from '@/features/shell/data-access/use-theme'
+import { RowLink } from '@/features/stock/ui/pieces'
 import { WalletFeatureAccount } from '@/features/wallet/wallet-feature-account'
 import { WalletFeatureBalance } from '@/features/wallet/wallet-feature-balance'
 
@@ -16,21 +15,21 @@ export function WalletFeatureConnected({
   account: Account
   wallet: ReturnType<typeof useMobileWallet>
 }) {
-  const { tintColor } = useTheme()
+  const router = useRouter()
 
   return (
-    <View className="gap-6">
+    <View className="gap-4">
       <WalletFeatureAccount account={account} disconnect={wallet.disconnect} />
       <BasketFeatureHoldings account={account} />
       <WalletFeatureBalance account={account} />
-      <Link asChild href="/basket/activity">
-        <Button variant="outline">
-          <View className="flex-row items-center justify-center gap-2">
-            <Ionicons color={tintColor} name="time-outline" size={18} />
-            <Button.Label>Activity</Button.Label>
-          </View>
-        </Button>
-      </Link>
+      <Paper flush>
+        <RowLink
+          body="Recent transactions from this wallet."
+          icon="time-outline"
+          onPress={() => router.push('/basket/activity')}
+          title="Activity"
+        />
+      </Paper>
     </View>
   )
 }

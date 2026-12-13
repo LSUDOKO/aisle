@@ -1,12 +1,16 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { Account } from '@wallet-ui/react-native-kit'
-import { Card } from 'heroui-native/card'
-import { Chip } from 'heroui-native/chip'
+import * as Haptics from 'expo-haptics'
 import { useToast } from 'heroui-native/toast'
-import { useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { cn } from 'heroui-native/utils'
+import { useEffect, useState } from 'react'
+// Clipboard still ships in React Native core on Android. It is marked for removal, but adding the
+// community clipboard package is a new native dependency, which this pass does not allow.
+import { Clipboard, Pressable, Text, View } from 'react-native'
 
+import { Cta, ink, Label, Money, Paper, Perforation, Tag } from '@/features/aisle/ui/kit'
 import { useTheme } from '@/features/shell/data-access/use-theme'
+import { copy } from '@/features/stock/ui/pieces'
 import { useGetPrimarySkrDomain } from '@/features/wallet/data-access/use-get-primary-skr-domain'
 import { useHasSeekerGenesisToken } from '@/features/wallet/data-access/use-has-seeker-genesis-token'
 import { ellipsify } from '@/features/wallet/util/ellipsify'
@@ -16,11 +20,18 @@ const WALLET_DISCONNECT_TOAST_ID = 'wallet-disconnect-error'
 
 export function WalletFeatureAccount({ account, disconnect }: { account: Account; disconnect: () => Promise<void> }) {
   const label = account.label ?? 'Mobile wallet'
-  const { tintColor } = useTheme()
+  const { foregroundColor } = useTheme()
   const { toast } = useToast()
   const [isDisconnecting, setIsDisconnecting] = useState(false)
+  const [copied, setCopied] = useState(false)
   const { data: skrDomain } = useGetPrimarySkrDomain(account.address)
   const { data: isSeekerVerified } = useHasSeekerGenesisToken(account.address)
+
+  useEffect(() => {
+    if (!copied) return
+    const timer = setTimeout(() => setCopied(false), 2000)
+    return () => clearTimeout(timer)
+  }, [copied])
 
   async function handleDisconnect() {
     if (isDisconnecting) {
@@ -45,28 +56,51 @@ export function WalletFeatureAccount({ account, disconnect }: { account: Account
   }
 
   return (
-    <Card className="gap-2 p-5">
-      <View className="flex-row items-center gap-2">
-        <Ionicons color={tintColor} name="wallet-outline" size={22} />
-        <Card.Title className="flex-1 text-xl font-bold">{label}</Card.Title>
+    <Paper>
+      <View className="flex-row items-center gap-3">
+        <View className="h-11 w-11 items-center justify-center rounded-full bg-[#12B76A]/15">
+          <Ionicons color={ink.brand} name="wallet" size={22} />
+        </View>
+        <View className="flex-1 gap-1">
+          <Text className={cn('text-lg font-bold', copy.strong)} numberOfLines={1}>
+            {skrDomain ?? label}
+          </Text>
+          {skrDomain ? <Text className={cn('text-sm', copy.soft)}>{label}</Text> : null}
+          {isSeekerVerified ? (
+            <Tag icon="shield-checkmark" tone="brand">
+              Seeker verified
+            </Tag>
+          ) : null}
+        </View>
+      </View>
+      <Perforation />
+      <View className="flex-row items-center gap-3">
+        <View className="flex-1 gap-0.5">
+          <Label>Address</Label>
+          <Money className="text-sm">{ellipsify(account.address, 8)}</Money>
+        </View>
         <Pressable
-          accessibilityLabel="Disconnect wallet"
+          accessibilityLabel={copied ? 'Address copied' : 'Copy wallet address'}
+          accessibilityLiveRegion="polite"
           accessibilityRole="button"
-          className="items-center justify-center rounded-full"
-          disabled={isDisconnecting}
-          onPress={() => void handleDisconnect()}
+          className="min-h-11 min-w-24 flex-row items-center justify-center gap-1.5 rounded-xl border border-black/20 px-3 active:opacity-70 dark:border-white/25"
+          onPress={() => {
+            Clipboard.setString(account.address)
+            void Haptics.selectionAsync()
+            setCopied(true)
+          }}
         >
-          <Ionicons color={tintColor} name="power" size={18} />
+          <Ionicons
+            color={copied ? ink.brand : foregroundColor}
+            name={copied ? 'checkmark' : 'copy-outline'}
+            size={16}
+          />
+          <Text className={cn('text-sm font-semibold', copy.strong)}>{copied ? 'Copied' : 'Copy'}</Text>
         </Pressable>
       </View>
-      <Card.Description className="leading-relaxed">
-        {skrDomain ? `${skrDomain} · ${ellipsify(account.address)}` : ellipsify(account.address)}
-      </Card.Description>
-      {isSeekerVerified ? (
-        <Chip className="self-start" color="success" size="sm" variant="soft">
-          Seeker verified
-        </Chip>
-      ) : null}
-    </Card>
+      <Cta icon="power" loading={isDisconnecting} onPress={() => void handleDisconnect()} variant="secondary">
+        Disconnect
+      </Cta>
+    </Paper>
   )
 }

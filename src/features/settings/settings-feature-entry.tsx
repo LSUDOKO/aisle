@@ -1,91 +1,93 @@
-import Constants from 'expo-constants'
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { Link } from 'expo-router'
-import { Card } from 'heroui-native/card'
-import { Pressable, Text, View } from 'react-native'
+import Constants from 'expo-constants'
+import { useRouter } from 'expo-router'
+import { cn } from 'heroui-native/utils'
+import { Text, View } from 'react-native'
 
 import { CURRENCIES, useCurrency } from '@/features/aisle/storage'
 import { Attribution } from '@/features/aisle/ui/attribution'
-import { useTheme } from '@/features/shell/data-access/use-theme'
+import { Chip, ink, LineItem, Paper, Perforation } from '@/features/aisle/ui/kit'
+import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 import { ShellUiThemeSwitcher } from '@/features/shell/ui/shell-ui-theme-switcher'
+import { CardTitle, copy, RowLink } from '@/features/stock/ui/pieces'
 import packageJson from '../../../package.json'
 
+const DISCLAIMER = [
+  'Tokenized stocks are not offered to US persons.',
+  'A token tracks the price of a stock. It is not a share held in your name.',
+  'Nothing in Aisle is financial advice.',
+]
+
 export function SettingsFeatureEntry() {
-  const { tintColor } = useTheme()
+  const router = useRouter()
+  const { cluster } = useAppCluster()
   const [currency, setCurrency] = useCurrency()
   const appName = Constants.expoConfig?.name ?? 'Aisle'
-  const appVersion = packageJson.version
 
   return (
-    <ShellUiPage contentClassName="flex-1 justify-between gap-0">
-      <View className="gap-6">
-        <Card className="gap-3 p-5">
-          <View className="flex-row items-center gap-2">
-            <Ionicons color={tintColor} name="cash-outline" size={22} />
-            <Card.Title className="flex-1 text-xl font-bold">Your currency</Card.Title>
-          </View>
-          <Card.Description className="leading-relaxed">
-            Prices stay in US dollars. Aisle also shows what they come to in your own money, guessed from your phone’s
-            time zone.
-          </Card.Description>
-          <View className="flex-row flex-wrap gap-2">
-            {CURRENCIES.map((code) => (
-              <Pressable
-                accessibilityLabel={`Use ${code.toUpperCase()}`}
-                accessibilityRole="button"
-                accessibilityState={{ selected: currency === code }}
-                className={
-                  currency === code
-                    ? 'min-h-11 justify-center rounded-full bg-[#12B76A] px-4'
-                    : 'min-h-11 justify-center rounded-full border border-neutral-300 px-4 dark:border-neutral-700'
-                }
-                key={code}
-                onPress={() => setCurrency(code)}
-              >
-                <Text
-                  className={currency === code ? 'font-semibold text-white' : 'text-neutral-700 dark:text-neutral-200'}
-                >
-                  {code.toUpperCase()}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        </Card>
-        <Link asChild href="/settings/cluster">
-          <Pressable accessibilityRole="button">
-            <Card className="gap-2 p-5">
-              <View className="flex-row items-center gap-2">
-                <Ionicons color={tintColor} name="server-outline" size={22} />
-                <Card.Title className="flex-1 text-xl font-bold">Cluster</Card.Title>
-                <Ionicons color={tintColor} name="chevron-forward" size={18} />
-              </View>
-              <Card.Description className="leading-relaxed">
-                RPC and wallet authorization target. Tokenized stocks live on Mainnet.
-              </Card.Description>
-            </Card>
-          </Pressable>
-        </Link>
-        <Link asChild href="/tools/wallet-actions">
-          <Pressable accessibilityRole="button">
-            <Card className="gap-2 p-5">
-              <View className="flex-row items-center gap-2">
-                <Ionicons color={tintColor} name="construct-outline" size={22} />
-                <Card.Title className="flex-1 text-xl font-bold">Wallet test actions</Card.Title>
-                <Ionicons color={tintColor} name="chevron-forward" size={18} />
-              </View>
-              <Card.Description className="leading-relaxed">
-                Sign in, sign a message or send a memo to check your wallet connection.
-              </Card.Description>
-            </Card>
-          </Pressable>
-        </Link>
+    <ShellUiPage contentClassName="gap-4" contentContainerClassName="pb-8">
+      <Paper>
+        <CardTitle icon="cash-outline">Your currency</CardTitle>
+        <Text className={cn('text-sm leading-relaxed', copy.body)}>
+          Prices stay in US dollars. Aisle also shows what they come to in your own money, first guessed from your
+          phone’s time zone.
+        </Text>
+        <View className="flex-row flex-wrap gap-x-2 gap-y-3">
+          {CURRENCIES.map((code) => (
+            <Chip
+              accessibilityLabel={`Show prices in ${code.toUpperCase()}`}
+              icon={currency === code ? 'checkmark' : undefined}
+              key={code}
+              onPress={() => setCurrency(code)}
+              selected={currency === code}
+            >
+              {code.toUpperCase()}
+            </Chip>
+          ))}
+        </View>
+      </Paper>
+
+      <Paper>
+        <CardTitle icon="contrast-outline">Appearance</CardTitle>
         <ShellUiThemeSwitcher />
-      </View>
-      <View>
+      </Paper>
+
+      <Paper flush>
+        <RowLink
+          body={`Now on ${cluster.label}. Tokenized stocks trade on Mainnet.`}
+          icon="server-outline"
+          onPress={() => router.push('/settings/cluster')}
+          title="Cluster"
+        />
+        <Perforation className="mx-4" />
+        <RowLink
+          body="Sign in, sign a message or send a memo to check your wallet connection."
+          icon="construct-outline"
+          onPress={() => router.push('/tools/wallet-actions')}
+          title="Wallet test actions"
+        />
+      </Paper>
+
+      <Paper>
+        <CardTitle icon="information-circle-outline">About {appName}</CardTitle>
+        <Text className={cn('text-sm leading-relaxed', copy.body)}>
+          Scan what you buy, own who makes it. Aisle finds the listed company behind a product and shows its tokenized
+          stock on Solana, with prices and pool data from CoinGecko.
+        </Text>
+        <Perforation />
+        <View className="gap-2">
+          {DISCLAIMER.map((line) => (
+            <View className="flex-row gap-2" key={line}>
+              <Ionicons color={ink.warn} name="alert-circle-outline" size={16} style={{ marginTop: 2 }} />
+              <Text className={cn('flex-1 text-sm leading-5', copy.body)}>{line}</Text>
+            </View>
+          ))}
+        </View>
+        <Perforation />
+        <LineItem label="Version" value={packageJson.version} />
         <Attribution />
-        <Text className="w-full pb-3 text-center text-muted">{`${appName} v${appVersion}`}</Text>
-      </View>
+      </Paper>
     </ShellUiPage>
   )
 }
