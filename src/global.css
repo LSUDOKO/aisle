@@ -3,3 +3,24 @@
 
 @import 'heroui-native/styles';
 @source '../node_modules/heroui-native/lib';
+
+/*
+ * Type. React Native has no font fallback, so every weight is its own family name, and each name must
+ * match a key loaded in src/features/shell/data-access/fonts.ts.
+ * Defining --font-bold and friends turns the weight classes into family switches: `font-bold` renders
+ * Space Grotesk Bold, `font-semibold` Space Grotesk SemiBold, and so on. Text with no weight class
+ * stays on the system face, because React Native text does not inherit a default family.
+ * Mono figures go through the kit's <Money>, which picks the JetBrains Mono weight itself.
+ */
+@theme {
+  --font-sans: 'SpaceGrotesk_400Regular';
+  --font-display: 'SpaceGrotesk_700Bold';
+  --font-medium: 'SpaceGrotesk_500Medium';
+  --font-semibold: 'SpaceGrotesk_600SemiBold';
+  --font-bold: 'SpaceGrotesk_700Bold';
+  --font-extrabold: 'SpaceGrotesk_700Bold';
+  --font-black: 'SpaceGrotesk_700Bold';
+  --font-mono: 'JetBrainsMono_400Regular';
+  --font-mono-medium: 'JetBrainsMono_500Medium';
+  --font-mono-bold: 'JetBrainsMono_700Bold';
+}

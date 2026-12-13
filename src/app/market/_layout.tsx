@@ -16,7 +16,7 @@ export default function MarketLayout() {
               foregroundColor={foregroundColor}
               icon="storefront-outline"
               tintColor={tintColor}
-              title="Tokenized stocks on Solana"
+              title="Market"
             />
           ),
           title: 'Market',

@@ -1,0 +1,108 @@
+import Ionicons from '@expo/vector-icons/Ionicons'
+import { Fragment } from 'react'
+import { Pressable, Text, View } from 'react-native'
+
+import type { Stock } from '@/features/aisle/api'
+import { formatPct, formatUsd, timeAgo } from '@/features/aisle/format'
+import type { ShelfItem } from '@/features/aisle/storage'
+import { Delta, EmptyState, ink, Money, Paper, Perforation, Skeleton } from '@/features/aisle/ui/kit'
+
+const SHOWN = 12
+
+// Everything scanned so far, newest first, as the rows of one long receipt.
+export function ScanUiShelf({
+  items,
+  onOpen,
+  stockFor,
+  stocksLoading,
+}: {
+  items: ShelfItem[]
+  onOpen: (stockId: string) => void
+  stockFor: (id: string) => Stock | undefined
+  stocksLoading: boolean
+}) {
+  const shown = items.slice(0, SHOWN)
+  return (
+    <View className="gap-3">
+      <View className="flex-row items-baseline justify-between">
+        <Text className="text-xl font-bold text-neutral-900 dark:text-white">Your shelf</Text>
+        {items.length > 0 ? (
+          <Money className="text-xs text-neutral-600 dark:text-neutral-400">
+            {items.length} {items.length === 1 ? 'item' : 'items'}
+          </Money>
+        ) : null}
+      </View>
+      <Paper flush>
+        {shown.length === 0 ? (
+          <EmptyState
+            body="Scan a product and it lands here with today's price for the company behind it."
+            icon="receipt-outline"
+            title="Nothing on your shelf yet"
+          />
+        ) : (
+          shown.map((item, index) => (
+            <Fragment key={`${item.stockId}-${item.at}`}>
+              {index > 0 ? <Perforation className="mx-4" /> : null}
+              <ShelfRow
+                item={item}
+                loading={stocksLoading}
+                onPress={() => onOpen(item.stockId)}
+                stock={stockFor(item.stockId)}
+              />
+            </Fragment>
+          ))
+        )}
+      </Paper>
+    </View>
+  )
+}
+
+function ShelfRow({
+  item,
+  loading,
+  onPress,
+  stock,
+}: {
+  item: ShelfItem
+  loading: boolean
+  onPress: () => void
+  stock: Stock | undefined
+}) {
+  const title = item.product ?? item.company
+  const when = timeAgo(item.at / 1000)
+  const price = stock ? `${formatUsd(stock.price, 2)}, ${formatPct(stock.change24h)} in 24 hours` : 'price not listed'
+  return (
+    <Pressable
+      accessibilityLabel={`${title}, made by ${item.company}, ${price}`}
+      accessibilityRole="button"
+      className="min-h-16 flex-row items-center gap-3 px-4 py-3 active:opacity-60"
+      onPress={onPress}
+    >
+      <View className="flex-1 gap-0.5">
+        <Text className="text-base font-semibold text-neutral-900 dark:text-white" numberOfLines={1}>
+          {title}
+        </Text>
+        <Text className="text-xs text-neutral-600 dark:text-neutral-400" numberOfLines={1}>
+          {title === item.company ? when : `${item.company} · ${when}`}
+        </Text>
+      </View>
+      {/* A fixed column, so a row does not shift when its price arrives. */}
+      <View className="w-24 items-end gap-0.5">
+        {stock ? (
+          <>
+            <Money className="text-base font-medium">{formatUsd(stock.price, 2)}</Money>
+            <Delta className="text-xs" value={stock.change24h} />
+          </>
+        ) : loading ? (
+          <>
+            <Skeleton className="h-4 w-16" />
+            <Skeleton className="h-3 w-12" />
+          </>
+        ) : (
+          <Money className="text-base text-neutral-600 dark:text-neutral-400">{formatUsd(null)}</Money>
+        )}
+      </View>
+      <Ionicons color={ink.muted} name="chevron-forward" size={16} />
+    </Pressable>
+  )
+}

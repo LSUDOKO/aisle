@@ -1,40 +1,71 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera'
+import { useCameraPermissions, type BarcodeScanningResult } from 'expo-camera'
 import * as Haptics from 'expo-haptics'
+import * as Linking from 'expo-linking'
 import { useFocusEffect, useRouter } from 'expo-router'
-import { Button } from 'heroui-native/button'
-import { useCallback, useRef, useState } from 'react'
-import { ActivityIndicator, Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import { StatusBar } from 'expo-status-bar'
+import { useCallback, useRef, useState, type ComponentRef } from 'react'
+import { Dimensions, Keyboard, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native'
+import Animated, { Easing, useReducedMotion, withTiming, type EntryAnimationsValues } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { api, type BrandMatch, type ScanResult, type Stock } from '@/features/aisle/api'
-import { formatPct, formatUsd, timeAgo } from '@/features/aisle/format'
+import { api, type Stock } from '@/features/aisle/api'
 import { useStocks } from '@/features/aisle/queries'
 import { addToShelf, SHELF_KEY, useStored, type ShelfItem } from '@/features/aisle/storage'
 import { Attribution } from '@/features/aisle/ui/attribution'
+import { BarcodeRule, Chip, ink, SearchField } from '@/features/aisle/ui/kit'
+import { ScanUiReceipt, type ScanState } from '@/features/scan/scan-ui-receipt'
+import { ScanUiScanner, type ScannerMode } from '@/features/scan/scan-ui-scanner'
+import { ScanUiShelf } from '@/features/scan/scan-ui-shelf'
+import { useTheme } from '@/features/shell/data-access/use-theme'
 import { formatError } from '@/features/wallet/util/format-error'
-
-type State =
-  | { kind: 'idle' }
-  | { kind: 'loading'; label: string }
-  | { kind: 'found'; match: BrandMatch; product: ScanResult['product'] }
-  | { kind: 'unlisted'; product: ScanResult['product']; query: string }
-  | { kind: 'error'; message: string }
 
 const BARCODE = /^\d{8,14}$/
 const SOLANA_ADDRESS = /[1-9A-HJ-NP-Za-km-z]{32,44}/
 
+// Brands whose makers are listed, for trying the app with no barcode in reach (an emulator has none).
+const EXAMPLES = ['Coca-Cola', 'Gillette', 'iPhone', 'Nike', 'Doritos', 'Pampers']
+
+// The screen is locked to portrait, so the camera's height can be fixed once. It must not follow the
+// window, which shrinks when the keyboard opens.
+const CAMERA_HEIGHT = Math.round(Math.min(340, Math.max(260, Dimensions.get('screen').height * 0.36)))
+// The receipt is narrower than the panel it comes out of.
+const RECEIPT_INSET = 24
+// How much of the scanner panel stays in view above a printed receipt.
+const PANEL_PEEK = 112
+
+// The receipt slides down out of the scanner panel like paper leaving a till. Its wrapper clips it,
+// so it appears at the panel's bottom edge. With reduced motion on, the timing resolves at once.
+function printOut(values: EntryAnimationsValues) {
+  'worklet'
+  return {
+    animations: {
+      transform: [{ translateY: withTiming(0, { duration: 520, easing: Easing.out(Easing.cubic) }) }],
+    },
+    initialValues: { transform: [{ translateY: -values.targetHeight }] },
+  }
+}
+
 export function ScanFeature() {
   const insets = useSafeAreaInsets()
   const router = useRouter()
+  const { isDark } = useTheme()
+  const { width } = useWindowDimensions()
+  const still = useReducedMotion()
   const [permission, requestPermission] = useCameraPermissions()
   const [focused, setFocused] = useState(false)
   const [torch, setTorch] = useState(false)
   const [text, setText] = useState('')
-  const [state, setState] = useState<State>({ kind: 'idle' })
+  const [state, setState] = useState<ScanState>({ kind: 'idle' })
+  // Goes up with every lookup, so each one prints a fresh receipt.
+  const [ticket, setTicket] = useState(0)
+  // The camera stops once a result is on the receipt and stays off until "Scan again".
+  const [paused, setPaused] = useState(false)
   const [shelf] = useStored<ShelfItem[]>(SHELF_KEY, [])
   const stocks = useStocks()
   const lock = useRef(false)
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null)
+  const panelHeight = useRef(0)
 
   // The camera only runs while this tab is on screen.
   useFocusEffect(
@@ -46,10 +77,16 @@ export function ScanFeature() {
 
   const stockFor = (id: string): Stock | undefined => stocks.data?.find((stock) => stock.id === id)
 
+  function show(result: ScanState) {
+    setState(result)
+    setPaused(true)
+  }
+
   async function lookup(raw: string) {
     const value = raw.trim()
     if (!value || lock.current) return
     lock.current = true
+    Keyboard.dismiss()
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
     try {
       // A QR code with a token address: open that stock straight away.
@@ -57,10 +94,12 @@ export function ScanFeature() {
       const byMint = mint ? stocks.data?.find((stock) => stock.mint === mint) : undefined
       if (byMint) {
         setState({ kind: 'idle' })
+        setPaused(false)
         router.push(`/market/${byMint.id}`)
         return
       }
 
+      setTicket((current) => current + 1)
       setState({ kind: 'loading', label: BARCODE.test(value) ? `Looking up ${value}…` : `Looking up “${value}”…` })
       if (BARCODE.test(value)) {
         const result = await api.scan(value)
@@ -73,23 +112,23 @@ export function ScanFeature() {
             stockId: result.match.stockId,
           })
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-          setState({ kind: 'found', match: result.match, product: result.product })
+          show({ barcode: value, kind: 'found', match: result.match, product: result.product })
         } else {
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
-          setState({ kind: 'unlisted', product: result.product, query: value })
+          show({ kind: 'unlisted', product: result.product, query: value })
         }
       } else {
         const { match } = await api.match(value)
         if (match) {
           addToShelf({ at: Date.now(), barcode: null, company: match.company, product: value, stockId: match.stockId })
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-          setState({ kind: 'found', match, product: null })
+          show({ barcode: null, kind: 'found', match, product: null })
         } else {
-          setState({ kind: 'unlisted', product: null, query: value })
+          show({ kind: 'unlisted', product: null, query: value })
         }
       }
     } catch (error) {
-      setState({ kind: 'error', message: formatError(error) })
+      show({ kind: 'error', message: formatError(error) })
     } finally {
       // Hold the lock briefly so one barcode in view does not fire twice.
       setTimeout(() => {
@@ -104,229 +143,151 @@ export function ScanFeature() {
     void lookup(result.data)
   }
 
+  function reset() {
+    setState({ kind: 'idle' })
+    setPaused(false)
+    scroll.current?.scrollTo({ animated: !still, y: 0 })
+  }
+
+  // Bring the receipt into view, keeping the foot of the scanner panel above it.
+  function showReceipt() {
+    scroll.current?.scrollTo({ animated: !still, y: Math.max(0, panelHeight.current - PANEL_PEEK) })
+  }
+
   const found = state.kind === 'found' ? stockFor(state.match.stockId) : undefined
+  const mode: ScannerMode = !permission
+    ? 'pending'
+    : !permission.granted
+      ? permission.canAskAgain
+        ? 'ask'
+        : 'blocked'
+      : focused && !paused
+        ? 'live'
+        : 'paused'
+  const receiptWidth = width - RECEIPT_INSET * 2
 
   return (
-    <ScrollView
-      className="flex-1 bg-white dark:bg-black"
-      contentContainerStyle={{ paddingBottom: 24, paddingTop: insets.top + 8 }}
-      keyboardShouldPersistTaps="handled"
-    >
-      <View className="gap-4 px-4">
-        <View>
-          <Text className="text-3xl font-extrabold text-neutral-900 dark:text-white">Aisle</Text>
-          <Text className="text-base text-neutral-500 dark:text-neutral-400">Scan what you buy. Own who makes it.</Text>
+    <View className="flex-1 bg-white dark:bg-[#0B1F14]">
+      {/* The top of this screen is the dark scanner panel in both themes, so the status bar is always light here. */}
+      {focused ? <StatusBar style="light" /> : null}
+
+      <View
+        className="flex-row items-end justify-between bg-[#0B1F14] px-4 pb-3 dark:bg-[#07160E]"
+        style={{ paddingTop: insets.top + 8 }}
+      >
+        <View className="flex-1">
+          <Text accessibilityRole="header" className="text-[26px] font-bold leading-8 text-[#F5F5F0]">
+            Aisle
+          </Text>
+          <Text className="text-[13px] leading-5 text-[#B8C2BB]">Scan what you buy. Own who makes it.</Text>
         </View>
-
-        <View className="h-72 overflow-hidden rounded-3xl bg-neutral-900">
-          {permission?.granted && focused ? (
-            <CameraView
-              barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e', 'qr'] }}
-              enableTorch={torch}
-              facing="back"
-              onBarcodeScanned={onBarcode}
-              style={{ flex: 1 }}
-            />
-          ) : (
-            <View className="flex-1 items-center justify-center gap-3 p-6">
-              <Ionicons color="#A3A3A3" name="barcode-outline" size={48} />
-              <Text className="text-center text-neutral-300">
-                {permission?.granted
-                  ? 'Camera paused'
-                  : 'Aisle uses the camera only to read product barcodes. Nothing is recorded or uploaded.'}
-              </Text>
-              {permission && !permission.granted ? (
-                <Button onPress={() => void requestPermission()}>
-                  <Button.Label>Allow camera</Button.Label>
-                </Button>
-              ) : null}
-            </View>
-          )}
-          {permission?.granted && focused ? (
-            <>
-              <View
-                className="absolute left-8 right-8 top-1/2 h-0.5 bg-[#12B76A]"
-                pointerEvents="none"
-                style={{ opacity: 0.9 }}
-              />
-              <Pressable
-                accessibilityLabel={torch ? 'Turn torch off' : 'Turn torch on'}
-                accessibilityRole="button"
-                className="absolute right-3 top-3 h-11 w-11 items-center justify-center rounded-full bg-black/50"
-                onPress={() => setTorch((value) => !value)}
-              >
-                <Ionicons color="#FFFFFF" name={torch ? 'flashlight' : 'flashlight-outline'} size={20} />
-              </Pressable>
-              <Text className="absolute bottom-3 left-0 right-0 text-center text-xs text-white/80">
-                Point at a product barcode
-              </Text>
-            </>
-          ) : null}
+        <View className="pb-1 opacity-50">
+          <BarcodeRule color={ink.paper} height={22} seed="aisle" width={56} />
         </View>
-
-        <View className="flex-row gap-2">
-          <TextInput
-            accessibilityLabel="Brand name or barcode number"
-            autoCapitalize="none"
-            autoCorrect={false}
-            className="h-12 flex-1 rounded-xl border border-neutral-300 px-3 text-base text-neutral-900 dark:border-neutral-700 dark:text-white"
-            onChangeText={setText}
-            onSubmitEditing={() => void lookup(text)}
-            placeholder="Or type a brand or barcode"
-            placeholderTextColor="#9CA3AF"
-            returnKeyType="search"
-            value={text}
-          />
-          <Button isDisabled={!text.trim()} onPress={() => void lookup(text)}>
-            <Button.Label>Find</Button.Label>
-          </Button>
-        </View>
-
-        {state.kind === 'loading' ? (
-          <View className="flex-row items-center gap-3 rounded-2xl bg-neutral-100 p-4 dark:bg-neutral-900">
-            <ActivityIndicator />
-            <Text className="text-neutral-700 dark:text-neutral-200">{state.label}</Text>
-          </View>
-        ) : null}
-
-        {state.kind === 'found' ? (
-          <View className="gap-3 rounded-2xl border-2 border-[#12B76A] p-4">
-            <View className="flex-row items-center gap-3">
-              {state.product?.image ? (
-                <Image
-                  accessibilityIgnoresInvertColors
-                  className="h-16 w-16 rounded-xl bg-white"
-                  resizeMode="contain"
-                  source={{ uri: state.product.image }}
-                />
-              ) : null}
-              <View className="flex-1">
-                {state.product?.name ? (
-                  <Text className="text-base font-semibold text-neutral-900 dark:text-white" numberOfLines={2}>
-                    {state.product.name}
-                  </Text>
-                ) : null}
-                <Text className="text-sm text-neutral-500 dark:text-neutral-400">“{state.match.brand}” is made by</Text>
-                <Text className="text-xl font-extrabold text-neutral-900 dark:text-white">{state.match.company}</Text>
-              </View>
-            </View>
-            {found ? (
-              <View className="flex-row items-end justify-between">
-                <View>
-                  <Text className="text-xs uppercase text-neutral-500 dark:text-neutral-400">
-                    {found.tokenSymbol ?? found.symbol} on Solana
-                  </Text>
-                  <Text className="text-2xl font-bold text-neutral-900 dark:text-white">
-                    {formatUsd(found.price, 2)}
-                  </Text>
-                </View>
-                <Text
-                  className={
-                    (found.change24h ?? 0) >= 0
-                      ? 'text-base font-semibold text-green-600'
-                      : 'text-base font-semibold text-red-500'
-                  }
-                >
-                  {formatPct(found.change24h)} today
-                </Text>
-              </View>
-            ) : (
-              <Text className="text-sm text-neutral-500 dark:text-neutral-400">
-                This company has a tokenized stock, but no Solana token is listed for it right now.
-              </Text>
-            )}
-            {state.match.confidence === 'medium' ? (
-              <Text className="text-xs text-amber-600 dark:text-amber-400">
-                Matched from the product name only. Check the label before you buy.
-              </Text>
-            ) : null}
-            <View className="flex-row gap-2">
-              {found ? (
-                <Button className="flex-1" onPress={() => router.push(`/market/${state.match.stockId}`)}>
-                  <Button.Label>See the stock</Button.Label>
-                </Button>
-              ) : null}
-              <Button onPress={() => setState({ kind: 'idle' })} variant="outline">
-                <Button.Label>Scan again</Button.Label>
-              </Button>
-            </View>
-          </View>
-        ) : null}
-
-        {state.kind === 'unlisted' ? (
-          <View className="gap-2 rounded-2xl bg-neutral-100 p-4 dark:bg-neutral-900">
-            <Text className="text-base font-semibold text-neutral-900 dark:text-white">
-              {state.product?.name ?? state.query}
-            </Text>
-            <Text className="text-sm text-neutral-600 dark:text-neutral-300">
-              {state.product
-                ? `Made by ${state.product.owner ?? state.product.brands ?? 'an unknown maker'}. No tokenized stock on Solana matches this maker yet.`
-                : 'No product or listed company found for this. Try the brand name on the label.'}
-            </Text>
-            <View className="flex-row gap-2">
-              <Button onPress={() => router.push('/market')} variant="outline">
-                <Button.Label>Browse all stocks</Button.Label>
-              </Button>
-              <Button onPress={() => setState({ kind: 'idle' })} variant="ghost">
-                <Button.Label>Scan again</Button.Label>
-              </Button>
-            </View>
-          </View>
-        ) : null}
-
-        {state.kind === 'error' ? (
-          <View className="gap-2 rounded-2xl bg-red-100 p-4 dark:bg-red-950">
-            <Text className="font-semibold text-red-800 dark:text-red-300">Lookup failed</Text>
-            <Text className="text-sm text-red-800 dark:text-red-300">{state.message}</Text>
-            <Button onPress={() => setState({ kind: 'idle' })} variant="outline">
-              <Button.Label>Try again</Button.Label>
-            </Button>
-          </View>
-        ) : null}
-
-        <View className="gap-2">
-          <Text className="text-lg font-bold text-neutral-900 dark:text-white">Your shelf</Text>
-          {shelf.length === 0 ? (
-            <Text className="text-sm text-neutral-500 dark:text-neutral-400">
-              Things you scan land here with today’s price for the company behind them. Try a Coca-Cola can, a pack of
-              Gillette blades or the box of your phone.
-            </Text>
-          ) : (
-            shelf.slice(0, 12).map((item) => {
-              const stock = stockFor(item.stockId)
-              return (
-                <Pressable
-                  accessibilityRole="button"
-                  className="flex-row items-center gap-3 rounded-xl border border-neutral-200 p-3 dark:border-neutral-800"
-                  key={`${item.stockId}-${item.at}`}
-                  onPress={() => router.push(`/market/${item.stockId}`)}
-                >
-                  <View className="flex-1">
-                    <Text className="font-semibold text-neutral-900 dark:text-white" numberOfLines={1}>
-                      {item.product ?? item.company}
-                    </Text>
-                    <Text className="text-xs text-neutral-500 dark:text-neutral-400">
-                      {item.company} · {timeAgo(item.at / 1000)}
-                    </Text>
-                  </View>
-                  {stock ? (
-                    <View className="items-end">
-                      <Text className="font-semibold text-neutral-900 dark:text-white">
-                        {formatUsd(stock.price, 2)}
-                      </Text>
-                      <Text className={(stock.change24h ?? 0) >= 0 ? 'text-xs text-green-600' : 'text-xs text-red-500'}>
-                        {formatPct(stock.change24h)}
-                      </Text>
-                    </View>
-                  ) : null}
-                  <Ionicons color="#9CA3AF" name="chevron-forward" size={16} />
-                </Pressable>
-              )
-            })
-          )}
-        </View>
-        <Attribution />
       </View>
-    </ScrollView>
+
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: 24 }}
+        keyboardShouldPersistTaps="handled"
+        ref={scroll}
+        showsVerticalScrollIndicator={false}
+      >
+        <View
+          className="rounded-b-[28px] bg-[#0B1F14] pb-4 dark:bg-[#07160E]"
+          onLayout={(event) => {
+            panelHeight.current = event.nativeEvent.layout.height
+          }}
+        >
+          <ScanUiScanner
+            height={CAMERA_HEIGHT}
+            locked={state.kind === 'loading'}
+            mode={mode}
+            onAllow={() => void requestPermission()}
+            onBarcode={onBarcode}
+            onOpenSettings={() => void Linking.openSettings()}
+            onResume={reset}
+            onToggleTorch={() => setTorch((value) => !value)}
+            torch={torch}
+          />
+
+          <View className="flex-row gap-2 px-4 pt-4">
+            <SearchField
+              accessibilityLabel="Brand name or barcode number"
+              className="flex-1"
+              onChangeText={setText}
+              onInk
+              onSubmit={() => void lookup(text)}
+              placeholder="Type a brand or barcode"
+              value={text}
+            />
+            <Pressable
+              accessibilityLabel="Find"
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !text.trim() }}
+              className={
+                text.trim()
+                  ? 'h-12 w-12 items-center justify-center rounded-2xl bg-[#12B76A] active:opacity-80'
+                  : 'h-12 w-12 items-center justify-center rounded-2xl bg-[#12B76A] opacity-40'
+              }
+              disabled={!text.trim()}
+              onPress={() => void lookup(text)}
+            >
+              <Ionicons color={ink.brandDeep} name="arrow-forward" size={22} />
+            </Pressable>
+          </View>
+
+          <Text className="px-4 pb-2 pt-3 text-xs text-[#B8C2BB]">No barcode in reach? Try one of these.</Text>
+          <ScrollView
+            contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingVertical: 4 }}
+            horizontal
+            keyboardShouldPersistTaps="handled"
+            showsHorizontalScrollIndicator={false}
+          >
+            {EXAMPLES.map((brand) => (
+              <Chip
+                accessibilityLabel={`Look up ${brand}`}
+                key={brand}
+                onInk
+                onPress={() => {
+                  setText(brand)
+                  void lookup(brand)
+                }}
+              >
+                {brand}
+              </Chip>
+            ))}
+          </ScrollView>
+        </View>
+
+        {state.kind !== 'idle' ? (
+          <View className="overflow-hidden" onLayout={showReceipt} style={{ marginHorizontal: RECEIPT_INSET }}>
+            <Animated.View entering={printOut} key={ticket}>
+              <ScanUiReceipt
+                dark={isDark}
+                onBrowse={() => router.push('/market')}
+                onReset={reset}
+                onSeeStock={() => {
+                  if (state.kind === 'found') router.push(`/market/${state.match.stockId}`)
+                }}
+                state={state}
+                stock={found}
+                stocksLoading={stocks.isLoading}
+                width={receiptWidth}
+              />
+            </Animated.View>
+          </View>
+        ) : null}
+
+        <View className="gap-6 px-4 pt-6">
+          <ScanUiShelf
+            items={shelf}
+            onOpen={(stockId) => router.push(`/market/${stockId}`)}
+            stockFor={stockFor}
+            stocksLoading={stocks.isLoading}
+          />
+          <Attribution />
+        </View>
+      </ScrollView>
+    </View>
   )
 }
