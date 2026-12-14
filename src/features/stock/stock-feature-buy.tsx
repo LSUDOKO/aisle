@@ -4,27 +4,14 @@ import * as Haptics from 'expo-haptics'
 import * as Linking from 'expo-linking'
 import { cn } from 'heroui-native/utils'
 import { useState } from 'react'
-import { Pressable, Text, useWindowDimensions, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 
 import type { StockDetail } from '@/features/aisle/api'
 import { formatFiat, formatShares, formatUsd, liquidityNote } from '@/features/aisle/format'
 import { useFiatRate } from '@/features/aisle/queries'
 import { useCurrency } from '@/features/aisle/storage'
-import {
-  BarcodeRule,
-  Cta,
-  ink,
-  Label,
-  LineItem,
-  Money,
-  Paper,
-  Perforation,
-  ReceiptEdge,
-  Segmented,
-  Skeleton,
-} from '@/features/aisle/ui/kit'
+import { Cta, Label, LineItem, Paper, Perforation, Segmented, Skeleton } from '@/features/aisle/ui/kit'
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
-import { useTheme } from '@/features/shell/data-access/use-theme'
 import { WalletUiConnectButton } from '@/features/wallet/ui/wallet-ui-connect-button'
 import { ellipsify } from '@/features/wallet/util/ellipsify'
 import { formatError } from '@/features/wallet/util/format-error'
@@ -65,14 +52,12 @@ type Result =
 
 const pending = <Skeleton className="h-4 w-20" />
 
-// The trade card: a receipt that ends in one signature. Buy spends USDC, SOL or SKR on the stock token;
+// The trade card: a glass order ticket that ends in one signature. Buy spends USDC, SOL or SKR on the stock token;
 // Sell swaps a share of the wallet's stock token back to USDC. Both go through the same Jupiter quote and swap.
 export function StockFeatureBuy({ stock }: { stock: StockDetail }) {
   const wallet = useMobileWallet()
   const { client, cluster } = useAppCluster()
   const queryClient = useQueryClient()
-  const { isDark, mutedColor } = useTheme()
-  const { width } = useWindowDimensions()
   const [currency] = useCurrency()
   const rate = useFiatRate(currency)
   const [side, setSide] = useState<Side>('buy')
@@ -222,295 +207,280 @@ export function StockFeatureBuy({ stock }: { stock: StockDetail }) {
   }
 
   return (
-    <View>
-      <Paper className="rounded-b-none border-b-0">
-        <CardTitle icon="receipt-outline">Trade {symbol}</CardTitle>
-        <Segmented label="Trade side" onChange={pick} options={SIDES} value={side} />
+    <Paper>
+      <CardTitle icon="swap-horizontal-outline">Trade {symbol}</CardTitle>
+      <Segmented label="Trade side" onChange={pick} options={SIDES} value={side} />
 
-        {buying ? (
-          <>
-            <View className="gap-2">
-              <Label>Pay with</Label>
-              <Segmented label="Pay with" onChange={setPayWith} options={PAY_OPTIONS} value={payWith} />
-            </View>
-            <View className="gap-2">
-              <Label>Amount</Label>
-              <View className="flex-row gap-2">
-                {AMOUNTS.map((amount) => (
-                  <Choice
-                    accessibilityLabel={`Spend ${amount} dollars`}
-                    className="flex-1 px-1"
-                    key={amount}
-                    label={`$${amount}`}
-                    onPress={() => setUsd(amount)}
-                    selected={usd === amount}
-                  />
-                ))}
-              </View>
-            </View>
-          </>
-        ) : (
+      {buying ? (
+        <>
           <View className="gap-2">
-            <Label>Sell how much of what you hold</Label>
+            <Label>Pay with</Label>
+            <Segmented label="Pay with" onChange={setPayWith} options={PAY_OPTIONS} value={payWith} />
+          </View>
+          <View className="gap-2">
+            <Label>Amount</Label>
             <View className="flex-row gap-2">
-              {SELL_PERCENTS.map((option) => (
+              {AMOUNTS.map((amount) => (
                 <Choice
-                  accessibilityLabel={`Sell ${option} percent of your ${symbol}`}
-                  className="flex-1"
-                  key={option}
-                  label={`${option}%`}
-                  onPress={() => setPercent(option)}
-                  selected={percent === option}
+                  accessibilityLabel={`Spend ${amount} dollars`}
+                  className="flex-1 px-1"
+                  key={amount}
+                  label={`$${amount}`}
+                  onPress={() => setUsd(amount)}
+                  selected={usd === amount}
                 />
               ))}
             </View>
           </View>
-        )}
-
-        <Perforation />
-
-        {sellState === 'connect' ? (
-          <Text className={cn('text-sm leading-relaxed', copy.body)}>
-            Connect a wallet to see how much {symbol} it holds. Selling swaps it back to USDC.
-          </Text>
-        ) : sellState === 'loading' ? (
-          <View className="gap-2">
-            <Skeleton className="h-5" />
-            <Skeleton className="h-5" />
-            <Skeleton className="h-5" />
-          </View>
-        ) : sellState === 'error' ? (
-          <Notice
-            action={
-              <Cta
-                icon="refresh"
-                loading={holding.isFetching}
-                onPress={() => void holding.refetch()}
-                variant="secondary"
-              >
-                Try again
-              </Cta>
-            }
-            title={`Could not read your ${symbol} balance`}
-            tone="down"
-          >
-            {formatError(holding.error)}
-          </Notice>
-        ) : sellState === 'none' ? (
-          <Notice
-            action={
-              <Cta icon="bag-handle-outline" onPress={() => pick('buy')} variant="secondary">
-                Switch to Buy
-              </Cta>
-            }
-            icon="file-tray-outline"
-            title={`No ${symbol} in this wallet`}
-          >
-            Buy some first, then sell any part of it here. Sign only is not offered for Sell on an empty balance: a swap
-            of zero has no route to sign.
-          </Notice>
-        ) : sellState === 'dust' ? (
-          <Notice icon="file-tray-outline" title={`Balance too small to sell ${percent}%`}>
-            This wallet holds {formatShares(holding.data?.ui ?? 0)} {symbol}. Pick 100% to sell all of it.
-          </Notice>
-        ) : (
-          <>
-            <View>
-              {quoteFailed ? (
-                <Notice
-                  action={
-                    <Cta
-                      icon="refresh"
-                      loading={quote.isFetching}
-                      onPress={() => void quote.refetch()}
-                      variant="secondary"
-                    >
-                      Get a new quote
-                    </Cta>
-                  }
-                  title="No route right now"
-                  tone="down"
-                >
-                  {formatError(quote.error)}
-                </Notice>
-              ) : buying ? (
-                <LineItem
-                  label={`${symbol} you get (estimate)`}
-                  value={buyShares === null ? pending : formatShares(buyShares)}
-                />
-              ) : (
-                <LineItem
-                  label={`${symbol} you sell`}
-                  value={sellShares === null ? pending : `${formatShares(sellShares)} (${percent}%)`}
-                />
-              )}
-              {quoteFailed ? null : (
-                <>
-                  <LineItem
-                    label="Price impact"
-                    value={quote.data ? (impact === null ? 'Not reported' : `${impact.toFixed(3)}%`) : pending}
-                  />
-                  <LineItem label="Max slippage" value="1%" />
-                </>
-              )}
-              {account ? (
-                <>
-                  <LineItem
-                    label={buying ? `Wallet ${pay.label}` : `Wallet ${symbol}`}
-                    value={
-                      buying
-                        ? spendable.data
-                          ? `${amountText(have)} ${pay.label}`
-                          : spendable.isError
-                            ? 'Unavailable'
-                            : pending
-                        : formatShares(holding.data?.ui ?? 0)
-                    }
-                  />
-                  {buying && payWith === 'sol' ? null : (
-                    <LineItem
-                      label="Wallet SOL for the fee"
-                      value={spendable.data ? `${sol.toFixed(4)} SOL` : spendable.isError ? 'Unavailable' : pending}
-                    />
-                  )}
-                </>
-              ) : null}
-            </View>
-            {note ? (
-              <Text
-                className={cn(
-                  'text-xs leading-4',
-                  note.level === 'thin' ? 'font-semibold text-amber-800 dark:text-amber-300' : copy.soft,
-                )}
-              >
-                {note.level === 'thin' ? 'Warning. ' : ''}
-                {note.text}
-              </Text>
-            ) : null}
-
-            <Perforation />
-
-            <View>
-              <LineItem
-                emphasis
-                label={buying ? 'You pay' : 'You receive (estimate)'}
-                value={
-                  buying
-                    ? cost === null
-                      ? quoteFailed
-                        ? formatUsd(usd, 2)
-                        : pending
-                      : `${amountText(cost)} ${pay.label}`
-                    : proceeds === null
-                      ? quoteFailed
-                        ? 'No quote'
-                        : pending
-                      : `${proceeds.toFixed(2)} USDC`
-                }
+        </>
+      ) : (
+        <View className="gap-2">
+          <Label>Sell how much of what you hold</Label>
+          <View className="flex-row gap-2">
+            {SELL_PERCENTS.map((option) => (
+              <Choice
+                accessibilityLabel={`Sell ${option} percent of your ${symbol}`}
+                className="flex-1"
+                key={option}
+                label={`${option}%`}
+                onPress={() => setPercent(option)}
+                selected={percent === option}
               />
-              <Text className={cn('min-h-4 text-right text-xs', copy.soft)}>
-                {[buying && payWith !== 'usdc' ? formatUsd(usd, 2) : null, local ? `about ${local}` : null]
-                  .filter(Boolean)
-                  .join(', ') || ' '}
-              </Text>
-            </View>
-          </>
-        )}
+            ))}
+          </View>
+        </View>
+      )}
 
-        {!account ? (
-          <WalletUiConnectButton connect={wallet.connect}>
-            {buying ? 'Connect wallet to buy' : 'Connect wallet to sell'}
-          </WalletUiConnectButton>
-        ) : sellState === 'ready' ? (
-          <View className="gap-3">
-            {blocker ? (
+      <Perforation />
+
+      {sellState === 'connect' ? (
+        <Text className={cn('text-sm leading-relaxed', copy.body)}>
+          Connect a wallet to see how much {symbol} it holds. Selling swaps it back to USDC.
+        </Text>
+      ) : sellState === 'loading' ? (
+        <View className="gap-2">
+          <Skeleton className="h-5" />
+          <Skeleton className="h-5" />
+          <Skeleton className="h-5" />
+        </View>
+      ) : sellState === 'error' ? (
+        <Notice
+          action={
+            <Cta icon="refresh" loading={holding.isFetching} onPress={() => void holding.refetch()} variant="secondary">
+              Try again
+            </Cta>
+          }
+          title={`Could not read your ${symbol} balance`}
+          tone="down"
+        >
+          {formatError(holding.error)}
+        </Notice>
+      ) : sellState === 'none' ? (
+        <Notice
+          action={
+            <Cta icon="bag-handle-outline" onPress={() => pick('buy')} variant="secondary">
+              Switch to Buy
+            </Cta>
+          }
+          icon="file-tray-outline"
+          title={`No ${symbol} in this wallet`}
+        >
+          Buy some first, then sell any part of it here. Sign only is not offered for Sell on an empty balance: a swap
+          of zero has no route to sign.
+        </Notice>
+      ) : sellState === 'dust' ? (
+        <Notice icon="file-tray-outline" title={`Balance too small to sell ${percent}%`}>
+          This wallet holds {formatShares(holding.data?.ui ?? 0)} {symbol}. Pick 100% to sell all of it.
+        </Notice>
+      ) : (
+        <>
+          <View>
+            {quoteFailed ? (
               <Notice
                 action={
-                  spendable.isError && !spendable.data ? (
-                    <Cta
-                      icon="refresh"
-                      loading={spendable.isFetching}
-                      onPress={() => void spendable.refetch()}
-                      variant="ghost"
-                    >
-                      Check balance again
-                    </Cta>
-                  ) : undefined
+                  <Cta
+                    icon="refresh"
+                    loading={quote.isFetching}
+                    onPress={() => void quote.refetch()}
+                    variant="secondary"
+                  >
+                    Get a new quote
+                  </Cta>
                 }
-                tone="warn"
+                title="No route right now"
+                tone="down"
               >
-                {blocker}
+                {formatError(quote.error)}
               </Notice>
+            ) : buying ? (
+              <LineItem
+                label={`${symbol} you get (estimate)`}
+                value={buyShares === null ? pending : formatShares(buyShares)}
+              />
+            ) : (
+              <LineItem
+                label={`${symbol} you sell`}
+                value={sellShares === null ? pending : `${formatShares(sellShares)} (${percent}%)`}
+              />
+            )}
+            {quoteFailed ? null : (
+              <>
+                <LineItem
+                  label="Price impact"
+                  value={quote.data ? (impact === null ? 'Not reported' : `${impact.toFixed(3)}%`) : pending}
+                />
+                <LineItem label="Max slippage" value="1%" />
+              </>
+            )}
+            {account ? (
+              <>
+                <LineItem
+                  label={buying ? `Wallet ${pay.label}` : `Wallet ${symbol}`}
+                  value={
+                    buying
+                      ? spendable.data
+                        ? `${amountText(have)} ${pay.label}`
+                        : spendable.isError
+                          ? 'Unavailable'
+                          : pending
+                      : formatShares(holding.data?.ui ?? 0)
+                  }
+                />
+                {buying && payWith === 'sol' ? null : (
+                  <LineItem
+                    label="Wallet SOL for the fee"
+                    value={spendable.data ? `${sol.toFixed(4)} SOL` : spendable.isError ? 'Unavailable' : pending}
+                  />
+                )}
+              </>
             ) : null}
-            <Cta
-              disabled={waiting !== null || blocker !== null || busy !== null}
-              icon={buying ? 'bag-handle-outline' : 'cash-outline'}
-              loading={busy === 'send'}
-              onPress={() => void run('send')}
+          </View>
+          {note ? (
+            <Text
+              className={cn(
+                'text-xs leading-4',
+                note.level === 'thin' ? 'font-semibold text-amber-800 dark:text-amber-300' : copy.soft,
+              )}
             >
-              {busy === 'send'
-                ? 'Waiting for wallet'
-                : waiting
-                  ? waiting
-                  : buying
-                    ? `Buy ${formatUsd(usd, 2)} of ${symbol}`
-                    : `Sell ${percent}% of ${symbol}`}
-            </Cta>
-            <Cta
-              disabled={!quote.data || busy !== null}
-              icon="create-outline"
-              loading={busy === 'sign'}
-              onPress={() => void run('sign')}
-              variant="secondary"
-            >
-              {busy === 'sign' ? 'Waiting for wallet' : 'Sign only, do not send'}
-            </Cta>
-            <Text className={cn('text-xs leading-4', copy.soft)}>
-              Sign only asks your wallet to sign this exact swap, then discards it. Nothing moves, so it works with an
-              empty wallet.
+              {note.level === 'thin' ? 'Warning. ' : ''}
+              {note.text}
+            </Text>
+          ) : null}
+
+          <Perforation />
+
+          <View className="rounded-2xl border border-emerald-500/15 bg-emerald-500/10 px-4 py-2">
+            <LineItem
+              emphasis
+              label={buying ? 'You pay' : 'You receive (estimate)'}
+              value={
+                buying
+                  ? cost === null
+                    ? quoteFailed
+                      ? formatUsd(usd, 2)
+                      : pending
+                    : `${amountText(cost)} ${pay.label}`
+                  : proceeds === null
+                    ? quoteFailed
+                      ? 'No quote'
+                      : pending
+                    : `${proceeds.toFixed(2)} USDC`
+              }
+            />
+            <Text className={cn('min-h-4 text-right text-xs', copy.soft)}>
+              {[buying && payWith !== 'usdc' ? formatUsd(usd, 2) : null, local ? `about ${local}` : null]
+                .filter(Boolean)
+                .join(', ') || ' '}
             </Text>
           </View>
-        ) : null}
+        </>
+      )}
 
-        {result?.kind === 'sent' ? (
-          <Pressable
-            accessibilityHint="Opens the transaction on Solscan."
-            accessibilityLabel={`${result.side === 'buy' ? 'Buy' : 'Sell'} sent. View on Solscan.`}
-            accessibilityRole="link"
-            className="min-h-11 active:opacity-70"
-            onPress={() => void Linking.openURL(`https://solscan.io/tx/${result.signature}`)}
-          >
-            <Notice title={`${result.side === 'buy' ? 'Buy' : 'Sell'} sent. Tap to view on Solscan.`} tone="up">
-              Signature {ellipsify(result.signature, 8)}. Solscan shows when the network confirms it.
+      {!account ? (
+        <WalletUiConnectButton connect={wallet.connect}>
+          {buying ? 'Connect wallet to buy' : 'Connect wallet to sell'}
+        </WalletUiConnectButton>
+      ) : sellState === 'ready' ? (
+        <View className="gap-3">
+          {blocker ? (
+            <Notice
+              action={
+                spendable.isError && !spendable.data ? (
+                  <Cta
+                    icon="refresh"
+                    loading={spendable.isFetching}
+                    onPress={() => void spendable.refetch()}
+                    variant="ghost"
+                  >
+                    Check balance again
+                  </Cta>
+                ) : undefined
+              }
+              tone="warn"
+            >
+              {blocker}
             </Notice>
-          </Pressable>
-        ) : null}
-        {result?.kind === 'signed' ? (
-          <Notice title="Signed by your wallet" tone="up">
-            The {result.side} swap was signed and discarded. Nothing was sent and nothing moved.
-          </Notice>
-        ) : null}
-        {result?.kind === 'error' ? (
-          <Notice title="Did not go through" tone="down">
-            {result.message}
-          </Notice>
-        ) : null}
-
-        <Perforation />
-        <View
-          accessibilityElementsHidden
-          className="items-center gap-1"
-          importantForAccessibility="no-hide-descendants"
-        >
-          <BarcodeRule color={mutedColor} height={24} seed={stock.mint} width={Math.min(width - 96, 320)} />
-          <Money className={cn('text-xs', copy.soft)}>{ellipsify(stock.mint, 6)}</Money>
+          ) : null}
+          <Cta
+            disabled={waiting !== null || blocker !== null || busy !== null}
+            icon={buying ? 'bag-handle-outline' : 'cash-outline'}
+            loading={busy === 'send'}
+            onPress={() => void run('send')}
+          >
+            {busy === 'send'
+              ? 'Waiting for wallet'
+              : waiting
+                ? waiting
+                : buying
+                  ? `Buy ${formatUsd(usd, 2)} of ${symbol}`
+                  : `Sell ${percent}% of ${symbol}`}
+          </Cta>
+          <Cta
+            disabled={!quote.data || busy !== null}
+            icon="create-outline"
+            loading={busy === 'sign'}
+            onPress={() => void run('sign')}
+            variant="secondary"
+          >
+            {busy === 'sign' ? 'Waiting for wallet' : 'Sign only, do not send'}
+          </Cta>
+          <Text className={cn('text-xs leading-4', copy.soft)}>
+            Sign only asks your wallet to sign this exact swap, then discards it. Nothing moves, so it works with an
+            empty wallet.
+          </Text>
         </View>
-        <Text className={cn('text-xs leading-4', copy.soft)}>
-          Swaps are routed by Jupiter. Tokenized stocks are not offered to US persons and are not shares held in your
-          name. Not financial advice.
-        </Text>
-      </Paper>
-      <ReceiptEdge color={isDark ? ink.paperDark : ink.paper} width={width - 32} />
-    </View>
+      ) : null}
+
+      {result?.kind === 'sent' ? (
+        <Pressable
+          accessibilityHint="Opens the transaction on Solscan."
+          accessibilityLabel={`${result.side === 'buy' ? 'Buy' : 'Sell'} sent. View on Solscan.`}
+          accessibilityRole="link"
+          className="min-h-11 active:opacity-70"
+          onPress={() => void Linking.openURL(`https://solscan.io/tx/${result.signature}`)}
+        >
+          <Notice title={`${result.side === 'buy' ? 'Buy' : 'Sell'} sent. Tap to view on Solscan.`} tone="up">
+            Signature {ellipsify(result.signature, 8)}. Solscan shows when the network confirms it.
+          </Notice>
+        </Pressable>
+      ) : null}
+      {result?.kind === 'signed' ? (
+        <Notice title="Signed by your wallet" tone="up">
+          The {result.side} swap was signed and discarded. Nothing was sent and nothing moved.
+        </Notice>
+      ) : null}
+      {result?.kind === 'error' ? (
+        <Notice title="Did not go through" tone="down">
+          {result.message}
+        </Notice>
+      ) : null}
+
+      <Perforation />
+      <LineItem label="Token mint" value={ellipsify(stock.mint, 6)} />
+      <Text className={cn('text-xs leading-4', copy.soft)}>
+        Swaps are routed by Jupiter. Tokenized stocks are not offered to US persons and are not shares held in your
+        name. Not financial advice.
+      </Text>
+    </Paper>
   )
 }

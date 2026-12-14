@@ -1,5 +1,5 @@
 import type { Account } from '@wallet-ui/react-native-kit'
-import { useRouter } from 'expo-router'
+import { useRouter, type Href } from 'expo-router'
 import { cn } from 'heroui-native/utils'
 import { Fragment } from 'react'
 import { Pressable, Text, View } from 'react-native'
@@ -85,7 +85,7 @@ export function BasketFeatureHoldings({ account }: { account: Account }) {
           {rows.length === 0 ? (
             <EmptyState
               action={
-                <Cta icon="barcode-outline" onPress={() => router.push('/')}>
+                <Cta icon="barcode-outline" onPress={() => router.navigate('/scan' as Href)}>
                   Scan a product
                 </Cta>
               }
@@ -114,7 +114,9 @@ export function BasketFeatureHoldings({ account }: { account: Account }) {
 function Pnl({ className, pct, usd }: { className: string; pct?: number | null; usd: number }) {
   const up = usd >= 0
   return (
-    <Money className={cn(className, up ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400')}>
+    <Money
+      className={cn(className, up ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400')}
+    >
       {up ? 'Up' : 'Down'} {formatUsd(Math.abs(usd), 2)}
       {typeof pct === 'number' ? ` (${formatPct(pct)})` : ''} on what you paid
     </Money>

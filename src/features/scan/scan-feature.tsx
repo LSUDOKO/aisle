@@ -2,10 +2,10 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { useCameraPermissions, type BarcodeScanningResult } from 'expo-camera'
 import * as Haptics from 'expo-haptics'
 import * as Linking from 'expo-linking'
-import { useFocusEffect, useRouter } from 'expo-router'
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
-import { useCallback, useRef, useState, type ComponentRef } from 'react'
-import { Dimensions, Keyboard, Pressable, ScrollView, Text, View } from 'react-native'
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react'
+import { Dimensions, Keyboard, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import Animated, { Easing, useReducedMotion, withTiming, type EntryAnimationsValues } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -68,6 +68,15 @@ export function ScanFeature() {
   const lock = useRef(false)
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null)
   const panelHeight = useRef(0)
+  const input = useRef<ComponentRef<typeof TextInput>>(null)
+  // Home's "Type a brand" opens this tab with a fresh `type` param: put the cursor in the field.
+  const { type } = useLocalSearchParams<{ type?: string }>()
+
+  useEffect(() => {
+    if (!type) return
+    const timer = setTimeout(() => input.current?.focus(), 300)
+    return () => clearTimeout(timer)
+  }, [type])
 
   // The camera only runs while this tab is on screen.
   useFocusEffect(
@@ -217,6 +226,7 @@ export function ScanFeature() {
             <SearchField
               accessibilityLabel="Brand name or barcode number"
               className="flex-1"
+              inputRef={input}
               onChangeText={setText}
               onInk
               onSubmit={() => void lookup(text)}

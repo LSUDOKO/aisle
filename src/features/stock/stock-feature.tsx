@@ -119,7 +119,7 @@ function StockPage({ fetchedAt, stale, stock }: { fetchedAt: string; stale: bool
           </View>
           <Cta
             className="px-6"
-            icon="receipt-outline"
+            icon="swap-horizontal"
             onPress={() => scroll.current?.scrollTo({ animated: true, y: Math.max(0, trade.current.y - 8) })}
           >
             Buy or sell

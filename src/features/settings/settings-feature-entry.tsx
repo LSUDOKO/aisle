@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router'
 import { cn } from 'heroui-native/utils'
 import { Text, View } from 'react-native'
 
-import { CURRENCIES, useCurrency } from '@/features/aisle/storage'
+import { CURRENCIES, ONBOARDED_KEY, useCurrency, writeJson } from '@/features/aisle/storage'
 import { Attribution } from '@/features/aisle/ui/attribution'
 import { Chip, ink, LineItem, LogoMark, Paper, Perforation } from '@/features/aisle/ui/kit'
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
@@ -66,6 +66,13 @@ export function SettingsFeatureEntry() {
           icon="construct-outline"
           onPress={() => router.push('/tools/wallet-actions')}
           title="Wallet test actions"
+        />
+        <Perforation className="ml-[68px] mr-4" />
+        <RowLink
+          body="See the three-page introduction to Aisle again."
+          icon="sparkles-outline"
+          onPress={() => writeJson(ONBOARDED_KEY, false)}
+          title="Show welcome again"
         />
       </Paper>
 

@@ -1,5 +1,5 @@
-import { ScanFeature } from '@/features/scan/scan-feature'
+import { HomeFeature } from '@/features/home/home-feature'
 
-export default function Scan() {
-  return <ScanFeature />
+export default function Home() {
+  return <HomeFeature />
 }

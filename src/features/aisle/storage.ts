@@ -50,6 +50,8 @@ export interface ShelfItem {
 
 export const SHELF_KEY = 'shelf'
 export const CURRENCY_KEY = 'currency'
+// True once the welcome flow has been finished or skipped. Settings can set it back to replay it.
+export const ONBOARDED_KEY = 'onboarded'
 
 export function addToShelf(item: ShelfItem) {
   const shelf = readJson<ShelfItem[]>(SHELF_KEY, [])

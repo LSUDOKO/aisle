@@ -3,7 +3,15 @@
 // figures, Manrope for body copy. Screens build from these pieces so the whole app reads as one thing.
 import Ionicons from '@expo/vector-icons/Ionicons'
 import * as Haptics from 'expo-haptics'
-import { useEffect, useState, type ComponentProps, type PropsWithChildren, type ReactNode } from 'react'
+import {
+  useEffect,
+  useState,
+  type ComponentProps,
+  type ComponentRef,
+  type PropsWithChildren,
+  type ReactNode,
+  type Ref,
+} from 'react'
 import { ActivityIndicator, Image, Pressable, Text, TextInput, View } from 'react-native'
 import Animated, {
   cancelAnimation,
@@ -416,6 +424,7 @@ export function Chip({
 export function SearchField({
   accessibilityLabel,
   className,
+  inputRef,
   onChangeText,
   onInk,
   onSubmit,
@@ -424,6 +433,7 @@ export function SearchField({
 }: {
   accessibilityLabel: string
   className?: string
+  inputRef?: Ref<ComponentRef<typeof TextInput>>
   onChangeText: (text: string) => void
   onInk?: boolean
   onSubmit?: () => void
@@ -451,6 +461,7 @@ export function SearchField({
         onChangeText={onChangeText}
         onSubmitEditing={onSubmit}
         placeholder={placeholder}
+        ref={inputRef}
         placeholderTextColorClassName={onInk ? 'accent-[#A7C4B8]' : 'accent-neutral-500 dark:accent-neutral-400'}
         returnKeyType="search"
         value={value}

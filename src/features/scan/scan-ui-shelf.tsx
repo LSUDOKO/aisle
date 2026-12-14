@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { Fragment } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { Pressable, Text, View } from 'react-native'
 
 import type { Stock } from '@/features/aisle/api'
@@ -9,51 +9,62 @@ import { Delta, EmptyState, ink, Money, Paper, Perforation, Skeleton, TokenAvata
 
 const SHOWN = 12
 
-// Everything scanned so far, newest first, as the rows of one glass card.
+// Everything scanned so far, newest first, as the rows of one glass card. Home shows a shorter cut of it
+// (`limit`, `title`, `action`, `empty`).
 export function ScanUiShelf({
+  action,
+  empty,
   items,
+  limit = SHOWN,
   onOpen,
   stockFor,
   stocksLoading,
+  title = 'Your shelf',
 }: {
+  action?: ReactNode
+  empty?: ReactNode
   items: ShelfItem[]
+  limit?: number
   onOpen: (stockId: string) => void
   stockFor: (id: string) => Stock | undefined
   stocksLoading: boolean
+  title?: string
 }) {
-  const shown = items.slice(0, SHOWN)
+  const shown = items.slice(0, limit)
   return (
     <View className="gap-3">
-      <View className="flex-row items-baseline justify-between">
+      <View className="flex-row items-center justify-between">
         <Text accessibilityRole="header" className="text-xl font-bold tracking-tight text-neutral-900 dark:text-white">
-          Your shelf
+          {title}
         </Text>
-        {items.length > 0 ? (
+        {action ? (
+          action
+        ) : items.length > 0 ? (
           <Money className="text-xs text-neutral-600 dark:text-neutral-400">
             {items.length} {items.length === 1 ? 'item' : 'items'}
           </Money>
         ) : null}
       </View>
       <Paper flush>
-        {shown.length === 0 ? (
-          <EmptyState
-            body="Scan a product and it lands here with today's price for the company behind it."
-            icon="receipt-outline"
-            title="Nothing on your shelf yet"
-          />
-        ) : (
-          shown.map((item, index) => (
-            <Fragment key={`${item.stockId}-${item.at}`}>
-              {index > 0 ? <Perforation className="ml-[68px] mr-4" /> : null}
-              <ShelfRow
-                item={item}
-                loading={stocksLoading}
-                onPress={() => onOpen(item.stockId)}
-                stock={stockFor(item.stockId)}
+        {shown.length === 0
+          ? (empty ?? (
+              <EmptyState
+                body="Scan a product and it lands here with today's price for the company behind it."
+                icon="receipt-outline"
+                title="Nothing on your shelf yet"
               />
-            </Fragment>
-          ))
-        )}
+            ))
+          : shown.map((item, index) => (
+              <Fragment key={`${item.stockId}-${item.at}`}>
+                {index > 0 ? <Perforation className="ml-[68px] mr-4" /> : null}
+                <ShelfRow
+                  item={item}
+                  loading={stocksLoading}
+                  onPress={() => onOpen(item.stockId)}
+                  stock={stockFor(item.stockId)}
+                />
+              </Fragment>
+            ))}
       </Paper>
     </View>
   )

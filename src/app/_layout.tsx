@@ -12,9 +12,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 // Importing the module registers the background price-alert task before any screen mounts.
 import '@/features/alerts/alerts'
+import { ONBOARDED_KEY, useStored } from '@/features/aisle/storage'
 import { AppProviders } from '@/features/core/data-access/app-providers'
 import { fontAssets, fontFamily } from '@/features/shell/data-access/fonts'
 import { useTheme } from '@/features/shell/data-access/use-theme'
+import { WelcomeFeature } from '@/features/welcome/welcome-feature'
 
 // The splash stays up until the fonts are in, so no screen ever paints in the wrong typeface.
 void SplashScreen.preventAutoHideAsync().catch(() => undefined)
@@ -34,9 +36,16 @@ export default function Layout() {
 
   return (
     <AppProviders>
-      <AppTabs />
+      <AppRoot />
     </AppProviders>
   )
+}
+
+// First launch shows the welcome flow in place of the tabs, so nothing mounts behind it. Finishing it
+// sets the flag; Settings can clear it to show the welcome again.
+function AppRoot() {
+  const [onboarded, setOnboarded] = useStored<boolean>(ONBOARDED_KEY, false)
+  return onboarded ? <AppTabs /> : <WelcomeFeature onDone={() => setOnboarded(true)} />
 }
 
 // A tapped price alert opens the stock it is about.
@@ -133,7 +142,8 @@ function AppTabs() {
         },
       }}
     >
-      <Tabs.Screen name="index" options={tab('Scan', 'barcode')} />
+      <Tabs.Screen name="index" options={tab('Home', 'home')} />
+      <Tabs.Screen name="scan" options={tab('Scan', 'barcode')} />
       <Tabs.Screen name="market" options={tab('Market', 'storefront')} />
       <Tabs.Screen name="basket" options={tab('Basket', 'basket')} />
       <Tabs.Screen name="settings" options={tab('Settings', 'settings')} />
