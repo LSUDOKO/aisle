@@ -34,7 +34,7 @@ Built for the **"Long Tail: Seeker Mobile Apps with CoinGecko Data"** track (Coi
 ## Contents
 
 - [The problem](#the-problem) · [Why it only makes sense on a phone](#why-it-only-makes-sense-on-a-phone)
-- [What it does](#what-works-today) · [For judges: the 1-minute flow](#for-judges-the-wallet-flow-in-one-minute)
+- [What it does](#what-works-today) · [Screenshots](#screenshots) · [For judges: the 1-minute flow](#for-judges-the-wallet-flow-in-one-minute)
 - [Architecture](#architecture) · [How CoinGecko API is used](#how-coingecko-api-is-used) · [How Solana Mobile is used](#how-solana-mobile-is-used)
 - [Tech stack](#tech-stack) · [Repo map](#repo-map) · [Setup](#setup) · [Tests & CI](#tests--ci)
 - [Security & privacy](#security--privacy) · [Limitations](#limitations--honest-gaps) · [Roadmap](#roadmap) · [License](#license)
@@ -76,6 +76,23 @@ Not built: a home-screen widget.
 3. Scroll to **Buy**, tap **Connect wallet to buy** and approve in the wallet.
 4. Tap **Sign only, do not send**. The wallet shows the real Jupiter swap, you approve, and Aisle confirms it was signed. Nothing moved.
 5. With USDC or SOL in the wallet on mainnet, **Buy now** sends it and links to Solscan.
+
+## Screenshots
+
+Real captures from a development build running on an Android emulator (Pixel 6 / API 35) against the local proxy with live CoinGecko data — prices are live, not mocked. The grey gear at top-right is the Expo dev-menu button of the dev build.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/assets/screenshots/scan-result.jpg" width="250" alt="Scan result: Coca-Cola brand matched to KOx tokenized stock at $92.67"><br><b>1. Scan → receipt.</b> Brand matched to its maker and Solana stock; the item lands on “Your shelf”.</td>
+    <td align="center"><img src="docs/assets/screenshots/stock.jpg" width="250" alt="KOx stock page: $92.67, 7D chart, pool gap card"><br><b>2. Stock page.</b> 7D chart, INR conversion, and the pool-vs-CoinGecko gap (+3.2% while US markets are closed).</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/assets/screenshots/buy.jpg" width="250" alt="Buy sheet: pay with USDC, SOL or SKR, Jupiter quote estimate and price impact"><br><b>3. Buy sheet.</b> Pay token (USDC/SOL/SKR), live Jupiter estimate, price impact and pool-depth note before signing.</td>
+    <td align="center"><img src="docs/assets/screenshots/market.jpg" width="250" alt="Market list: 644 tokenized stocks on Solana with live prices"><br><b>4. Market.</b> All 644 tokenized stocks that have a Solana mint, with search and Top/Gainers/Losers/Most-traded sorting.</td>
+  </tr>
+</table>
+
+Also verified live on the emulator: price-alert creation (“At or below $88.44 — Waiting”), latest-trades list, Market search filtering, Basket/Settings tabs, and the honest no-wallet error state when no Mobile Wallet Adapter wallet is installed.
 
 ## Architecture
 
@@ -229,7 +246,7 @@ CI (`.github/workflows/ci.yml`) runs typecheck, lint and both test suites on eve
 - **Mainnet only** — tokenized stocks don't exist on devnet/testnet, so the buy flow needs a funded mainnet wallet to send for real (the sign-only path exists precisely so judges can verify the flow with an empty wallet).
 - **Brand map is curated** (`proxy/src/brands.ts`, 28 companies, ids verified against the live RWA list on 2026-12-13). An unlisted brand honestly answers "no match" rather than guessing a wrong stock.
 - **No home-screen widget** (deliberately cut to finish the core loop well).
-- **Screenshots/demo video** are attached at submission; the banner above is drawn from the same scene the app walks through.
+- **Demo video** is attached at submission; the screenshots below are real captures from the running app (see [Screenshots](#screenshots)).
 
 ## Roadmap
 
