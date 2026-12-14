@@ -10,3 +10,4 @@ pnpm-lock.yaml
 agent
 src/uniwind-types.d.ts
 /proxy
+/docs/art/aisleHero.ts

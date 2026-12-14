@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 940" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif">
+<rect width="1400" height="940" fill="#F7FAF8"/>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#12B76A"/></marker></defs>
+<text x="40" y="48" font-size="30" font-weight="700" fill="#0B1F14">Aisle — system architecture</text>
+<text x="40" y="76" font-size="16" fill="#47624F">Native Android app · key-holding Cloudflare Worker · CoinGecko data · Solana Mobile wallet · Jupiter swaps</text>
+<rect x="40" y="100" width="640" height="470" rx="18" fill="#FFFFFF" stroke="#C9D8CE" stroke-width="2"/>
+<text x="62" y="136" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="20" font-weight="700" fill="#0B1F14">AISLE APP — Expo / React Native</text>
+<text x="62" y="166" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="15.5" fill="#47624F">Native Android (package app.aisle.mobile) · Expo Router screens in src/app/</text>
+<rect x="62" y="168" width="292" height="104" rx="12" fill="#EAF3ED" stroke="#C9D8CE" stroke-width="1.5"/>
+<text x="78" y="197" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="16.5" font-weight="700" fill="#0B1F14">Scan</text>
+<text x="78" y="220" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="13.5" fill="#47624F">Camera EAN/UPC + QR, or type a brand</text>
+<text x="78" y="241" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="13.5" fill="#47624F">Product + maker via proxy /v1/scan</text>
+<rect x="370" y="168" width="292" height="104" rx="12" fill="#EAF3ED" stroke="#C9D8CE" stroke-width="1.5"/>
+<text x="386" y="197" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="16.5" font-weight="700" fill="#0B1F14">Market</text>
+<text x="386" y="220" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="13.5" fill="#47624F">Every tokenized stock with a Solana mint</text>
+<text x="386" y="241" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="13.5" fill="#47624F">Top · Gainers · Losers · Most traded</text>
+<rect x="62" y="290" width="292" height="104" rx="12" fill="#EAF3ED" stroke="#C9D8CE" stroke-width="1.5"/>
+<text x="78" y="319" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="16.5" font-weight="700" fill="#0B1F14">Stock detail</text>
+<text x="78" y="342" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="13.5" fill="#47624F">Price · chart 1D/7D/30D · latest trades</text>
+<text x="78" y="363" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="13.5" fill="#47624F">Pool gap vs CoinGecko · stale-pool flag</text>
+<rect x="370" y="290" width="292" height="104" rx="12" fill="#EAF3ED" stroke="#C9D8CE" stroke-width="1.5"/>
+<text x="386" y="319" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="16.5" font-weight="700" fill="#0B1F14">Buy / Sell</text>
+<text x="386" y="342" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="13.5" fill="#47624F">Pay with USDC · SOL · SKR via Jupiter</text>
+<text x="386" y="363" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="13.5" fill="#47624F">MWA sign · sign-only · sell 25/50/100%</text>
+<rect x="62" y="412" width="292" height="104" rx="12" fill="#EAF3ED" stroke="#C9D8CE" stroke-width="1.5"/>
+<text x="78" y="441" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="16.5" font-weight="700" fill="#0B1F14">Basket</text>
+<text x="78" y="464" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="13.5" fill="#47624F">Holdings in USD + your local fiat</text>
+<text x="78" y="485" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="13.5" fill="#47624F">PnL vs avg buy (CoinGecko wallet PnL)</text>
+<rect x="370" y="412" width="292" height="104" rx="12" fill="#EAF3ED" stroke="#C9D8CE" stroke-width="1.5"/>
+<text x="386" y="441" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="16.5" font-weight="700" fill="#0B1F14">Alerts + Wallet</text>
+<text x="386" y="464" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="13.5" fill="#47624F">Alerts in MMKV · bg task · notifications</text>
+<text x="386" y="485" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="13.5" fill="#47624F">SGT verified · .skr name · SIWS actions</text>
+<text x="62" y="558" font-size="14" fill="#47624F">On a Seeker / Android phone — the camera is the search box. No seed phrase in-app.</text>
+<rect x="730" y="100" width="630" height="210" rx="18" fill="#FFFFFF" stroke="#C9D8CE" stroke-width="2"/>
+<text x="752" y="136" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="20" font-weight="700" fill="#0B1F14">WALLET APP — Mobile Wallet Adapter</text>
+<text x="752" y="166" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="15.5" fill="#47624F">via @wallet-ui/react-native-kit: connect, then</text>
+<text x="752" y="192" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="15.5" fill="#47624F">signAndSendTransaction (the real Jupiter swap)</text>
+<text x="752" y="218" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="15.5" fill="#47624F">signTransaction = sign-only check (nothing moves)</text>
+<text x="752" y="244" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="15.5" fill="#47624F">SIWS sign-in + sign-message under Settings → test actions</text>
+<text x="752" y="270" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="15.5" fill="#47624F">SGT check (@solana-mobile/skr-genesis-token) + .skr names</text>
+<rect x="730" y="346" width="630" height="224" rx="18" fill="#FFFFFF" stroke="#C9D8CE" stroke-width="2"/>
+<text x="752" y="382" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="20" font-weight="700" fill="#0B1F14">SOLANA MAINNET — @solana/kit decodes/builds txs</text>
+<text x="752" y="412" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="15.5" fill="#47624F">Tokenized stocks: xStocks · Ondo · Backpack ·</text>
+<text x="752" y="438" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="15.5" fill="#47624F">Securitize · PreStocks — one Solana mint per stock</text>
+<text x="752" y="464" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="15.5" fill="#47624F">Tradable price = deepest DEX pool for that mint</text>
+<text x="752" y="490" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="15.5" fill="#47624F">Pool price gapped against CoinGecko aggregate price</text>
+<text x="752" y="516" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="15.5" fill="#47624F">Pay tokens: USDC · SOL · SKR → stock token</text>
+<rect x="40" y="614" width="640" height="210" rx="18" fill="#FFFFFF" stroke="#C9D8CE" stroke-width="2"/>
+<text x="62" y="650" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="20" font-weight="700" fill="#0B1F14">CLOUDFLARE WORKER — proxy/ in this repo</text>
+<text x="62" y="680" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="15.5" fill="#47624F">Holds the CoinGecko key server-side (never in the APK)</text>
+<text x="62" y="706" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="15.5" fill="#47624F">Stateless TS · memory cache + serve-stale + coalescing</text>
+<text x="62" y="732" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="15.5" fill="#47624F">Brand map (brands.ts) · ticker+suffix mint join</text>
+<text x="62" y="758" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="15.5" fill="#47624F">Stale-pool guard · flat {data, source, fetchedAt, cached}</text>
+<rect x="730" y="614" width="630" height="210" rx="18" fill="#FFFFFF" stroke="#C9D8CE" stroke-width="2"/>
+<text x="752" y="650" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="20" font-weight="700" fill="#0B1F14">UPSTREAMS — reached only from the Worker</text>
+<text x="752" y="680" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="15.5" fill="#47624F">CoinGecko RWA: /rwas/markets · /rwas/{id} · issuers</text>
+<text x="752" y="706" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="15.5" fill="#47624F">CoinGecko Onchain: pool OHLCV · trades · wallet PnL</text>
+<text x="752" y="732" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="15.5" fill="#47624F">Open Food Facts: barcode → product → brand</text>
+<text x="752" y="758" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="15.5" fill="#47624F">Jupiter: /quote + /swap (lite-api, optional key)</text>
+<line x1="682" y1="180" x2="726" y2="180" stroke="#12B76A" stroke-width="3" marker-end="url(#ah)"/>
+<text font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="14" font-weight="600" fill="#0B1F14" text-anchor="middle" transform="translate(704,180) rotate(-90)">connect · sign</text>
+<line x1="1040" y1="312" x2="1040" y2="342" stroke="#12B76A" stroke-width="3" marker-end="url(#ah)"/>
+<text x="1052" y="334" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="14" font-weight="600" fill="#0B1F14">signed tx</text>
+<line x1="682" y1="440" x2="726" y2="440" stroke="#12B76A" stroke-width="3" marker-end="url(#ah)"/>
+<text font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="14" font-weight="600" fill="#0B1F14" text-anchor="middle" transform="translate(704,440) rotate(-90)">RPC reads</text>
+<line x1="360" y1="572" x2="360" y2="610" stroke="#12B76A" stroke-width="3" marker-end="url(#ah)"/>
+<text x="374" y="596" font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="14" font-weight="600" fill="#0B1F14">HTTPS /v1/* · EXPO_PUBLIC_AISLE_API</text>
+<line x1="682" y1="719" x2="726" y2="719" stroke="#12B76A" stroke-width="3" marker-end="url(#ah)"/>
+<text font-family="'Space Grotesk', 'DejaVu Sans', sans-serif" font-size="14" font-weight="600" fill="#0B1F14" text-anchor="middle" transform="translate(704,719) rotate(-90)">key stays server-side</text>
+<rect x="40" y="852" width="1320" height="60" rx="14" fill="#0B1F14"/>
+<text x="62" y="878" font-size="16" font-weight="600" fill="#F5F5F0">Security shape: keys live on the Worker only · wallet keys never leave the wallet app · alerts stay on-device (MMKV)</text>
+<text x="62" y="900" font-size="14" fill="#12B76A">Every screen showing market data carries “Data provided by CoinGecko”, linked to CoinGecko.</text>
+</svg>
