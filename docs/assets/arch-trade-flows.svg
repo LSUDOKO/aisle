@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="920" viewBox="0 0 1600 920" font-family="DejaVu Sans, Arial, sans-serif">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#12B76A"/></marker></defs>
+<rect width="1600" height="920" fill="#F7FAF8"/>
+<text x="36" y="46" font-size="27" font-weight="bold" fill="#0B1F14">Two trade flows — mainnet Jupiter vs devnet treasury</text>
+<text x="36" y="72" font-size="14" fill="#47624F">Same buy sheet in the app; completely different settlement underneath. Both end in one wallet signature.</text>
+<rect x="36" y="130" width="740" height="330" rx="12" fill="#EAF3ED" stroke="#C9D8CE" stroke-width="1.5"/>
+<rect x="36" y="130" width="6" height="330" rx="3" fill="#12B76A"/>
+<text x="54" y="156" font-size="15" font-weight="bold" fill="#0B1F14">MAINNET — real tokenized stocks (Jupiter)</text>
+<text x="54" y="178" font-size="14" fill="#47624F">quoteBuy: USDC direct, or SOL/SKR via a USDC hop</text>
+<text x="54" y="197" font-size="14" fill="#47624F">api.quote → /v1/quote → Jupiter /swap/v1/quote</text>
+<text x="54" y="216" font-size="14" fill="#47624F">POST /v1/swap {quoteResponse, userPublicKey}</text>
+<text x="54" y="235" font-size="14" fill="#47624F">Worker returns base64 swapTransaction</text>
+<text x="54" y="254" font-size="14" fill="#47624F">app decodes (@solana/kit) → MWA signAndSend</text>
+<text x="54" y="273" font-size="14" fill="#47624F">sign-only path: signTransaction, then DISCARD</text>
+<text x="54" y="292" font-size="14" fill="#47624F">afford-check first: pay token + SOL fee reserve</text>
+<rect x="824" y="130" width="740" height="330" rx="12" fill="#EAF3ED" stroke="#C9D8CE" stroke-width="1.5"/>
+<rect x="824" y="130" width="6" height="330" rx="3" fill="#0E9F6E"/>
+<text x="842" y="156" font-size="15" font-weight="bold" fill="#0B1F14">DEVNET — demo money, real transactions</text>
+<text x="842" y="178" font-size="14" fill="#47624F">Worker treasury keypair signs as mint authority</text>
+<text x="842" y="197" font-size="14" fill="#47624F">buy: create ATA + SOL→treasury + mintTo (one tx)</text>
+<text x="842" y="216" font-size="14" fill="#47624F">sell: burn ATA + SOL→wallet (one tx)</text>
+<text x="842" y="235" font-size="14" fill="#47624F">priceTrade(): CoinGecko USD priced, sell rounds DOWN</text>
+<text x="842" y="254" font-size="14" fill="#47624F">mint address = createAccountWithSeed(treasury, stockId)</text>
+<text x="842" y="273" font-size="14" fill="#47624F">wallet is fee payer + second signer (MWA)</text>
+<text x="842" y="292" font-size="14" fill="#47624F">both legs land together or not at all</text>
+<rect x="36" y="510" width="490" height="200" rx="12" fill="#FFFFFF" stroke="#C9D8CE" stroke-width="1.5"/>
+<rect x="36" y="510" width="6" height="200" rx="3" fill="#12B76A"/>
+<text x="54" y="536" font-size="15" font-weight="bold" fill="#0B1F14">Sell (mainnet)</text>
+<text x="54" y="558" font-size="12.5" fill="#47624F">25/50/100% of raw balance (BigInt)</text>
+<text x="54" y="577" font-size="12.5" fill="#47624F">percentOfRaw — exact above 2^53, no dust</text>
+<text x="54" y="596" font-size="12.5" fill="#47624F">quoteSell → same swap sheet</text>
+<rect x="555" y="510" width="490" height="200" rx="12" fill="#FFFFFF" stroke="#C9D8CE" stroke-width="1.5"/>
+<rect x="555" y="510" width="6" height="200" rx="3" fill="#12B76A"/>
+<text x="573" y="536" font-size="15" font-weight="bold" fill="#0B1F14">Sign-only (mainnet)</text>
+<text x="573" y="558" font-size="12.5" fill="#47624F">empty wallet / Fake Wallet works</text>
+<text x="573" y="577" font-size="12.5" fill="#47624F">proves connect+quote+sign end to end</text>
+<text x="573" y="596" font-size="12.5" fill="#47624F">nothing moves — signature discarded</text>
+<rect x="1074" y="510" width="490" height="200" rx="12" fill="#FFFFFF" stroke="#C9D8CE" stroke-width="1.5"/>
+<rect x="1074" y="510" width="6" height="200" rx="3" fill="#12B76A"/>
+<text x="1092" y="536" font-size="15" font-weight="bold" fill="#0B1F14">Devnet e2e proof</text>
+<text x="1092" y="558" font-size="12.5" fill="#47624F">proxy/scripts/devnet-e2e.ts</text>
+<text x="1092" y="577" font-size="12.5" fill="#47624F">buy+sell confirmed on devnet</text>
+<text x="1092" y="596" font-size="12.5" fill="#47624F">devnet-mints.ts creates mints (idempotent)</text>
+<rect x="36" y="750" width="1528" height="110" rx="12" fill="#FFFFFF" stroke="#C9D8CE" stroke-width="1.5"/>
+<rect x="36" y="750" width="6" height="110" rx="3" fill="#12B76A"/>
+<text x="54" y="776" font-size="15" font-weight="bold" fill="#0B1F14">Rule that never breaks: Aisle never holds the user&#x27;s keys — sign-only and buy differ by exactly one wallet call (signTransaction vs signAndSendTransaction).</text>
+<rect x="36" y="856" width="1528" height="40" rx="10" fill="#0B1F14"/>
+<text x="56" y="882" font-size="14" font-weight="bold" fill="#F5F5F0">Aisle · scan what you buy, own who makes it · CoinGecko data · Solana Mobile</text>
+</svg>

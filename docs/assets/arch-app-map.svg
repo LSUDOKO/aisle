@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="920" viewBox="0 0 1600 920" font-family="DejaVu Sans, Arial, sans-serif">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#12B76A"/></marker></defs>
+<rect width="1600" height="920" fill="#F7FAF8"/>
+<text x="36" y="46" font-size="27" font-weight="bold" fill="#0B1F14">App map — Expo Router screens over feature modules</text>
+<text x="36" y="72" font-size="14" fill="#47624F">src/app/ is thin routing; every domain lives in src/features/ with data-access + ui split.</text>
+<rect x="36" y="130" width="360" height="320" rx="12" fill="#EAF3ED" stroke="#C9D8CE" stroke-width="1.5"/>
+<rect x="36" y="130" width="6" height="320" rx="3" fill="#12B76A"/>
+<text x="54" y="156" font-size="15" font-weight="bold" fill="#0B1F14">SCREENS  src/app/</text>
+<text x="54" y="178" font-size="14" fill="#47624F">index · Scan (home)</text>
+<text x="54" y="197" font-size="14" fill="#47624F">market/ list + [id] detail</text>
+<text x="54" y="216" font-size="14" fill="#47624F">basket/ + activity</text>
+<text x="54" y="235" font-size="14" fill="#47624F">settings/ cluster switch</text>
+<text x="54" y="254" font-size="14" fill="#47624F">tools/ wallet test actions</text>
+<text x="54" y="273" font-size="14" fill="#47624F">welcome · shell theme/fonts</text>
+<rect x="470" y="130" width="530" height="320" rx="12" fill="#EAF3ED" stroke="#C9D8CE" stroke-width="1.5"/>
+<rect x="470" y="130" width="6" height="320" rx="3" fill="#0E9F6E"/>
+<text x="488" y="156" font-size="15" font-weight="bold" fill="#0B1F14">FEATURES  src/features/</text>
+<text x="488" y="178" font-size="14" fill="#47624F">aisle/ api.ts · queries · receipt kit</text>
+<text x="488" y="197" font-size="14" fill="#47624F">scan/ market/ stock/ basket/</text>
+<text x="488" y="216" font-size="14" fill="#47624F">alerts/ wallet/ tools/ home/</text>
+<text x="488" y="235" font-size="14" fill="#47624F">cluster/ RPC + MMKV cache</text>
+<text x="488" y="254" font-size="14" fill="#47624F">core/ providers · shell/ ui frame</text>
+<rect x="1074" y="130" width="490" height="320" rx="12" fill="#EAF3ED" stroke="#C9D8CE" stroke-width="1.5"/>
+<rect x="1074" y="130" width="6" height="320" rx="3" fill="#12B76A"/>
+<text x="1092" y="156" font-size="15" font-weight="bold" fill="#0B1F14">STATE &amp; ON-DEVICE DATA</text>
+<text x="1092" y="178" font-size="14" fill="#47624F">TanStack Query → /v1/* envelope</text>
+<text x="1092" y="197" font-size="14" fill="#47624F">Nanostores for app state</text>
+<text x="1092" y="216" font-size="14" fill="#47624F">MMKV: alerts + RPC response cache</text>
+<text x="1092" y="235" font-size="14" fill="#47624F">no database — wallet IS the account</text>
+<text x="1092" y="254" font-size="14" fill="#47624F">alerts checked vs live prices, in-app</text>
+<line x1="396" y1="290" x2="470" y2="290" stroke="#12B76A" stroke-width="2.5" marker-end="url(#ah)"/>
+<line x1="1000" y1="290" x2="1074" y2="290" stroke="#12B76A" stroke-width="2.5" marker-end="url(#ah)"/>
+<rect x="36" y="510" width="740" height="230" rx="12" fill="#FFFFFF" stroke="#C9D8CE" stroke-width="1.5"/>
+<rect x="36" y="510" width="6" height="230" rx="3" fill="#12B76A"/>
+<text x="54" y="536" font-size="15" font-weight="bold" fill="#0B1F14">Seeker-native surface</text>
+<text x="54" y="558" font-size="14" fill="#47624F">Solana Mobile expo-kit-wallet scaffold</text>
+<text x="54" y="577" font-size="14" fill="#47624F">MWA via @wallet-ui/react-native-kit</text>
+<text x="54" y="596" font-size="14" fill="#47624F">SKR pay token (SKRbvo6…ZhW3, 6 decimals)</text>
+<text x="54" y="615" font-size="14" fill="#47624F">Seeker Genesis Token check → verified</text>
+<text x="54" y="634" font-size="14" fill="#47624F">.skr domain on the wallet card</text>
+<rect x="824" y="510" width="740" height="230" rx="12" fill="#FFFFFF" stroke="#C9D8CE" stroke-width="1.5"/>
+<rect x="824" y="510" width="6" height="230" rx="3" fill="#0E9F6E"/>
+<text x="842" y="536" font-size="15" font-weight="bold" fill="#0B1F14">Phone-only superpowers</text>
+<text x="842" y="558" font-size="14" fill="#47624F">camera barcode + QR (expo-camera)</text>
+<text x="842" y="577" font-size="14" fill="#47624F">haptics on scan / quote / signed</text>
+<text x="842" y="596" font-size="14" fill="#47624F">push-local notifications + deep links</text>
+<text x="842" y="615" font-size="14" fill="#47624F">background task ~15 min alert checks</text>
+<text x="842" y="634" font-size="14" fill="#47624F">timezone fiat (INR/NGN/BRL pricing)</text>
+<rect x="36" y="856" width="1528" height="40" rx="10" fill="#0B1F14"/>
+<text x="56" y="882" font-size="14" font-weight="bold" fill="#F5F5F0">Aisle · scan what you buy, own who makes it · CoinGecko data · Solana Mobile</text>
+</svg>

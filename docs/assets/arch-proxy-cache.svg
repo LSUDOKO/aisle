@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="920" viewBox="0 0 1600 920" font-family="DejaVu Sans, Arial, sans-serif">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#12B76A"/></marker></defs>
+<rect width="1600" height="920" fill="#F7FAF8"/>
+<text x="36" y="46" font-size="27" font-weight="bold" fill="#0B1F14">Inside the Worker — proxy/src/index.ts</text>
+<text x="36" y="72" font-size="14" fill="#47624F">Stateless Cloudflare Worker: fan-out once, cache at every layer, serve stale instead of failing.</text>
+<rect x="36" y="130" width="360" height="240" rx="12" fill="#EAF3ED" stroke="#C9D8CE" stroke-width="1.5"/>
+<rect x="36" y="130" width="6" height="240" rx="3" fill="#12B76A"/>
+<text x="54" y="156" font-size="15" font-weight="bold" fill="#0B1F14">APP REQUEST</text>
+<text x="54" y="178" font-size="12.5" fill="#47624F">GET /v1/stocks/:id</text>
+<text x="54" y="197" font-size="12.5" fill="#47624F">POST /v1/swap · /v1/devnet/trade</text>
+<text x="54" y="216" font-size="12.5" fill="#47624F">envelope: { data, source,</text>
+<text x="54" y="235" font-size="12.5" fill="#47624F">fetchedAt, cached }</text>
+<rect x="470" y="130" width="360" height="240" rx="12" fill="#EAF3ED" stroke="#C9D8CE" stroke-width="1.5"/>
+<rect x="470" y="130" width="6" height="240" rx="3" fill="#0E9F6E"/>
+<text x="488" y="156" font-size="15" font-weight="bold" fill="#0B1F14">CACHE LAYERS (in order)</text>
+<text x="488" y="178" font-size="12.5" fill="#47624F">1 · isolate memory map (max 500)</text>
+<text x="488" y="197" font-size="12.5" fill="#47624F">2 · Workers Cache API (via ctx.waitUntil)</text>
+<text x="488" y="216" font-size="12.5" fill="#47624F">3 · in-flight coalescing (one call shared)</text>
+<text x="488" y="235" font-size="12.5" fill="#47624F">serve-stale ≤1 h on upstream 502 only</text>
+<rect x="910" y="130" width="650" height="240" rx="12" fill="#EAF3ED" stroke="#C9D8CE" stroke-width="1.5"/>
+<rect x="910" y="130" width="6" height="240" rx="3" fill="#12B76A"/>
+<text x="928" y="156" font-size="15" font-weight="bold" fill="#0B1F14">UPSTREAMS — reached only from here</text>
+<text x="928" y="178" font-size="12.5" fill="#47624F">CoinGecko RWA: /rwas/markets (4×250) · /rwas/{id} · issuers</text>
+<text x="928" y="197" font-size="12.5" fill="#47624F">CoinGecko Onchain: pools · OHLCV · trades · wallet PnL</text>
+<text x="928" y="216" font-size="12.5" fill="#47624F">Open Food Facts · Jupiter quote/swap · Solana RPC fallback</text>
+<text x="928" y="235" font-size="12.5" fill="#47624F">10 s timeout · 429→502 · keys from Worker secrets only</text>
+<line x1="396" y1="250" x2="470" y2="250" stroke="#12B76A" stroke-width="2.5" marker-end="url(#ah)"/>
+<line x1="830" y1="250" x2="910" y2="250" stroke="#12B76A" stroke-width="2.5" marker-end="url(#ah)"/>
+<rect x="36" y="440" width="490" height="230" rx="12" fill="#FFFFFF" stroke="#C9D8CE" stroke-width="1.5"/>
+<rect x="36" y="440" width="6" height="230" rx="3" fill="#12B76A"/>
+<text x="54" y="466" font-size="15" font-weight="bold" fill="#0B1F14">TTL per endpoint</text>
+<text x="54" y="488" font-size="12.5" fill="#47624F">stocks 5 min · issuers/mint-map 6 h</text>
+<text x="54" y="507" font-size="12.5" fill="#47624F">detail 60 s · chart 5 min · trades 20 s</text>
+<text x="54" y="526" font-size="12.5" fill="#47624F">wallet balances 20 s · PnL 60 s</text>
+<text x="54" y="545" font-size="12.5" fill="#47624F">scan/barcode 24 h · fiat 5 min</text>
+<rect x="555" y="440" width="490" height="230" rx="12" fill="#FFFFFF" stroke="#C9D8CE" stroke-width="1.5"/>
+<rect x="555" y="440" width="6" height="230" rx="3" fill="#0E9F6E"/>
+<text x="573" y="466" font-size="15" font-weight="bold" fill="#0B1F14">Error contract</text>
+<text x="573" y="488" font-size="12.5" fill="#47624F">400 bad_request (validated input)</text>
+<text x="573" y="507" font-size="12.5" fill="#47624F">404 not_found / no_solana_token / no_pool</text>
+<text x="573" y="526" font-size="12.5" fill="#47624F">502 upstream_* (timeout, 429, 5xx)</text>
+<text x="573" y="545" font-size="12.5" fill="#47624F">errors + not-found are NEVER cached</text>
+<rect x="1074" y="440" width="490" height="230" rx="12" fill="#FFFFFF" stroke="#C9D8CE" stroke-width="1.5"/>
+<rect x="1074" y="440" width="6" height="230" rx="3" fill="#12B76A"/>
+<text x="1092" y="466" font-size="15" font-weight="bold" fill="#0B1F14">Why seconds matter</text>
+<text x="1092" y="488" font-size="12.5" fill="#47624F">cold /v1/stocks ≈ up to 9 CG calls</text>
+<text x="1092" y="507" font-size="12.5" fill="#47624F">detail+chart+trades share one /rwas/{id}</text>
+<text x="1092" y="526" font-size="12.5" fill="#47624F">PnL answers in ≤4 s, finishes in background</text>
+<text x="1092" y="545" font-size="12.5" fill="#47624F">fetchedAt = age of stalest piece used</text>
+<rect x="36" y="720" width="1528" height="130" rx="12" fill="#FFFFFF" stroke="#C9D8CE" stroke-width="1.5"/>
+<rect x="36" y="720" width="6" height="130" rx="3" fill="#12B76A"/>
+<text x="54" y="746" font-size="16" font-weight="bold" fill="#0B1F14">Judge probe: curl aisle-api.adoranto737.workers.dev/health → { ok, keyed } · call /v1/stocks twice — the second response has cached:true</text>
+<rect x="36" y="856" width="1528" height="40" rx="10" fill="#0B1F14"/>
+<text x="56" y="882" font-size="14" font-weight="bold" fill="#F5F5F0">Aisle · scan what you buy, own who makes it · CoinGecko data · Solana Mobile</text>
+</svg>

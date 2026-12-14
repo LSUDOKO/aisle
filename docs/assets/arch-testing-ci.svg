@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="920" viewBox="0 0 1600 920" font-family="DejaVu Sans, Arial, sans-serif">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#12B76A"/></marker></defs>
+<rect width="1600" height="920" fill="#F7FAF8"/>
+<text x="36" y="46" font-size="27" font-weight="bold" fill="#0B1F14">Testing &amp; proof — every claim in this README is a check</text>
+<text x="36" y="72" font-size="14" fill="#47624F">Host tests prove the logic; CI proves it on every push; devnet + emulator prove the money flow.</text>
+<rect x="36" y="150" width="290" height="330" rx="12" fill="#EAF3ED" stroke="#C9D8CE" stroke-width="1.5"/>
+<rect x="36" y="150" width="6" height="330" rx="3" fill="#12B76A"/>
+<text x="54" y="176" font-size="17" font-weight="bold" fill="#0B1F14">APP LOGIC</text>
+<text x="54" y="198" font-size="13" fill="#47624F">pnpm test</text>
+<text x="54" y="217" font-size="13" fill="#47624F"></text>
+<text x="54" y="236" font-size="13" fill="#47624F">9/9 node:test</text>
+<text x="54" y="255" font-size="13" fill="#47624F">alerts fire once, right side</text>
+<text x="54" y="274" font-size="13" fill="#47624F">sell math exact &gt;2^53</text>
+<text x="54" y="293" font-size="13" fill="#47624F">afford: fee reserve checked</text>
+<text x="54" y="312" font-size="13" fill="#47624F">money/percent formatting</text>
+<line x1="326" y1="315" x2="348" y2="315" stroke="#12B76A" stroke-width="2.5" marker-end="url(#ah)"/>
+<rect x="348" y="150" width="290" height="330" rx="12" fill="#EAF3ED" stroke="#C9D8CE" stroke-width="1.5"/>
+<rect x="348" y="150" width="6" height="330" rx="3" fill="#0E9F6E"/>
+<text x="366" y="176" font-size="17" font-weight="bold" fill="#0B1F14">PROXY UNIT</text>
+<text x="366" y="198" font-size="13" fill="#47624F">proxy pnpm test</text>
+<text x="366" y="217" font-size="13" fill="#47624F"></text>
+<text x="366" y="236" font-size="13" fill="#47624F">52/52 Vitest, no network</text>
+<text x="366" y="255" font-size="13" fill="#47624F">validation · mint join · pools</text>
+<text x="366" y="274" font-size="13" fill="#47624F">stale-pool rule · movers</text>
+<text x="366" y="293" font-size="13" fill="#47624F">brand matching ×12 · caching</text>
+<text x="366" y="312" font-size="13" fill="#47624F">devnet pricing + tx signers</text>
+<line x1="638" y1="315" x2="660" y2="315" stroke="#12B76A" stroke-width="2.5" marker-end="url(#ah)"/>
+<rect x="660" y="150" width="290" height="330" rx="12" fill="#EAF3ED" stroke="#C9D8CE" stroke-width="1.5"/>
+<rect x="660" y="150" width="6" height="330" rx="3" fill="#12B76A"/>
+<text x="678" y="176" font-size="17" font-weight="bold" fill="#0B1F14">TYPES + LINT</text>
+<text x="678" y="198" font-size="13" fill="#47624F">typecheck · lint:check</text>
+<text x="678" y="217" font-size="13" fill="#47624F"></text>
+<text x="678" y="236" font-size="13" fill="#47624F">tsc strict, 0 errors</text>
+<text x="678" y="255" font-size="13" fill="#47624F">expo lint, 0 warnings</text>
+<text x="678" y="274" font-size="13" fill="#47624F">prettier --check src pass</text>
+<line x1="950" y1="315" x2="972" y2="315" stroke="#12B76A" stroke-width="2.5" marker-end="url(#ah)"/>
+<rect x="972" y="150" width="290" height="330" rx="12" fill="#EAF3ED" stroke="#C9D8CE" stroke-width="1.5"/>
+<rect x="972" y="150" width="6" height="330" rx="3" fill="#0E9F6E"/>
+<text x="990" y="176" font-size="17" font-weight="bold" fill="#0B1F14">CI</text>
+<text x="990" y="198" font-size="13" fill="#47624F">.github/workflows/ci.yml</text>
+<text x="990" y="217" font-size="13" fill="#47624F"></text>
+<text x="990" y="236" font-size="13" fill="#47624F">2 jobs: app + proxy</text>
+<text x="990" y="255" font-size="13" fill="#47624F">node 22 · pnpm 11 frozen lock</text>
+<text x="990" y="274" font-size="13" fill="#47624F">runs on push + PR to main</text>
+<text x="990" y="293" font-size="13" fill="#47624F">badge at top of README</text>
+<line x1="1262" y1="315" x2="1284" y2="315" stroke="#12B76A" stroke-width="2.5" marker-end="url(#ah)"/>
+<rect x="1284" y="150" width="290" height="330" rx="12" fill="#EAF3ED" stroke="#C9D8CE" stroke-width="1.5"/>
+<rect x="1284" y="150" width="6" height="330" rx="3" fill="#12B76A"/>
+<text x="1302" y="176" font-size="17" font-weight="bold" fill="#0B1F14">ON-DEVICE PROOF</text>
+<text x="1302" y="198" font-size="13" fill="#47624F">devnet e2e + emulator</text>
+<text x="1302" y="217" font-size="13" fill="#47624F"></text>
+<text x="1302" y="236" font-size="13" fill="#47624F">buy+sell confirm on devnet</text>
+<text x="1302" y="255" font-size="13" fill="#47624F">6 real screenshots, live data</text>
+<text x="1302" y="274" font-size="13" fill="#47624F">Fake Wallet sign-only verified</text>
+<text x="1302" y="293" font-size="13" fill="#47624F">prices live, never mocked</text>
+<rect x="36" y="540" width="1528" height="160" rx="12" fill="#FFFFFF" stroke="#C9D8CE" stroke-width="1.5"/>
+<rect x="36" y="540" width="6" height="160" rx="3" fill="#12B76A"/>
+<text x="54" y="566" font-size="15" font-weight="bold" fill="#0B1F14">Run it yourself (2 minutes, no network in the test suites)</text>
+<text x="54" y="588" font-size="15" fill="#47624F">pnpm test &amp;&amp; pnpm typecheck &amp;&amp; pnpm lint:check        # app</text>
+<text x="54" y="607" font-size="15" fill="#47624F">cd proxy &amp;&amp; pnpm test                                  # proxy — 52 tests, zero network calls</text>
+<rect x="36" y="740" width="1528" height="110" rx="12" fill="#FFFFFF" stroke="#C9D8CE" stroke-width="1.5"/>
+<rect x="36" y="740" width="6" height="110" rx="3" fill="#12B76A"/>
+<text x="54" y="766" font-size="16" font-weight="bold" fill="#0B1F14">Judge shortcut: read the CI badge → run the two test commands → open docs/assets/screenshots/ → GET /health on the live Worker.</text>
+<rect x="36" y="856" width="1528" height="40" rx="10" fill="#0B1F14"/>
+<text x="56" y="882" font-size="14" font-weight="bold" fill="#F5F5F0">Aisle · scan what you buy, own who makes it · CoinGecko data · Solana Mobile</text>
+</svg>

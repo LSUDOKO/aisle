@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="920" viewBox="0 0 1600 920" font-family="DejaVu Sans, Arial, sans-serif">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#12B76A"/></marker></defs>
+<rect width="1600" height="920" fill="#F7FAF8"/>
+<text x="36" y="46" font-size="27" font-weight="bold" fill="#0B1F14">Scan → stock: from a shelf barcode to a tradable token</text>
+<text x="36" y="72" font-size="14" fill="#47624F">Camera is the search box. The Worker does every join; the phone only renders the receipt.</text>
+<rect x="36" y="140" width="240" height="170" rx="12" fill="#EAF3ED" stroke="#C9D8CE" stroke-width="1.5"/>
+<rect x="36" y="140" width="6" height="170" rx="3" fill="#12B76A"/>
+<text x="54" y="166" font-size="16" font-weight="bold" fill="#0B1F14">1 · Scan</text>
+<text x="54" y="188" font-size="12.5" fill="#47624F">EAN/UPC camera scan</text>
+<text x="54" y="207" font-size="12.5" fill="#47624F">or type a brand · QR mint</text>
+<line x1="276" y1="225" x2="298" y2="225" stroke="#12B76A" stroke-width="2.5" marker-end="url(#ah)"/>
+<rect x="298" y="140" width="240" height="170" rx="12" fill="#EAF3ED" stroke="#C9D8CE" stroke-width="1.5"/>
+<rect x="298" y="140" width="6" height="170" rx="3" fill="#0E9F6E"/>
+<text x="316" y="166" font-size="16" font-weight="bold" fill="#0B1F14">2 · Product</text>
+<text x="316" y="188" font-size="12.5" fill="#47624F">Open Food Facts</text>
+<text x="316" y="207" font-size="12.5" fill="#47624F">name · brands · owner</text>
+<line x1="538" y1="225" x2="560" y2="225" stroke="#12B76A" stroke-width="2.5" marker-end="url(#ah)"/>
+<rect x="560" y="140" width="240" height="170" rx="12" fill="#EAF3ED" stroke="#C9D8CE" stroke-width="1.5"/>
+<rect x="560" y="140" width="6" height="170" rx="3" fill="#12B76A"/>
+<text x="578" y="166" font-size="16" font-weight="bold" fill="#0B1F14">3 · Brand map</text>
+<text x="578" y="188" font-size="12.5" fill="#47624F">28 companies</text>
+<text x="578" y="207" font-size="12.5" fill="#47624F">whole-word · longest wins</text>
+<line x1="800" y1="225" x2="822" y2="225" stroke="#12B76A" stroke-width="2.5" marker-end="url(#ah)"/>
+<rect x="822" y="140" width="240" height="170" rx="12" fill="#EAF3ED" stroke="#C9D8CE" stroke-width="1.5"/>
+<rect x="822" y="140" width="6" height="170" rx="3" fill="#0E9F6E"/>
+<text x="840" y="166" font-size="16" font-weight="bold" fill="#0B1F14">4 · Mint join</text>
+<text x="840" y="188" font-size="12.5" fill="#47624F">CoinGecko RWA + issuers</text>
+<text x="840" y="207" font-size="12.5" fill="#47624F">ticker + suffix · 6 h cache</text>
+<line x1="1062" y1="225" x2="1084" y2="225" stroke="#12B76A" stroke-width="2.5" marker-end="url(#ah)"/>
+<rect x="1084" y="140" width="240" height="170" rx="12" fill="#EAF3ED" stroke="#C9D8CE" stroke-width="1.5"/>
+<rect x="1084" y="140" width="6" height="170" rx="3" fill="#12B76A"/>
+<text x="1102" y="166" font-size="16" font-weight="bold" fill="#0B1F14">5 · Stock detail</text>
+<text x="1102" y="188" font-size="12.5" fill="#47624F">price · sparkline · pool</text>
+<text x="1102" y="207" font-size="12.5" fill="#47624F">gap vs CoinGecko · stale?</text>
+<line x1="1324" y1="225" x2="1346" y2="225" stroke="#12B76A" stroke-width="2.5" marker-end="url(#ah)"/>
+<rect x="1346" y="140" width="240" height="170" rx="12" fill="#EAF3ED" stroke="#C9D8CE" stroke-width="1.5"/>
+<rect x="1346" y="140" width="6" height="170" rx="3" fill="#0E9F6E"/>
+<text x="1364" y="166" font-size="16" font-weight="bold" fill="#0B1F14">6 · Receipt</text>
+<text x="1364" y="188" font-size="12.5" fill="#47624F">confidence high/med</text>
+<text x="1364" y="207" font-size="12.5" fill="#47624F">See the stock → buy sheet</text>
+<rect x="36" y="380" width="490" height="220" rx="12" fill="#FFFFFF" stroke="#C9D8CE" stroke-width="1.5"/>
+<rect x="36" y="380" width="6" height="220" rx="3" fill="#12B76A"/>
+<text x="54" y="406" font-size="15" font-weight="bold" fill="#0B1F14">Brand matching rules (proxy/src/brands.ts)</text>
+<text x="54" y="428" font-size="12.5" fill="#47624F">normalise: lowercase, accents+pct stripped</text>
+<text x="54" y="447" font-size="12.5" fill="#47624F">hit in brand/owner = high · name only = medium</text>
+<text x="54" y="466" font-size="12.5" fill="#47624F">no Solana token → never returned</text>
+<text x="54" y="485" font-size="12.5" fill="#47624F">unknown brand → honest no match, never a guess</text>
+<rect x="555" y="380" width="490" height="220" rx="12" fill="#FFFFFF" stroke="#C9D8CE" stroke-width="1.5"/>
+<rect x="555" y="380" width="6" height="220" rx="3" fill="#0E9F6E"/>
+<text x="573" y="406" font-size="15" font-weight="bold" fill="#0B1F14">Mint resolution — two paths</text>
+<text x="573" y="428" font-size="12.5" fill="#47624F">list: ticker+suffix join (xStocks→Ondo→…)</text>
+<text x="573" y="447" font-size="12.5" fill="#47624F">detail: tokens read from /rwas/{id} itself</text>
+<text x="573" y="466" font-size="12.5" fill="#47624F">xStocks preferred, then Ondo, then any</text>
+<text x="573" y="485" font-size="12.5" fill="#47624F">644 stocks with a Solana mint (live list)</text>
+<rect x="1074" y="380" width="490" height="220" rx="12" fill="#FFFFFF" stroke="#C9D8CE" stroke-width="1.5"/>
+<rect x="1074" y="380" width="6" height="220" rx="3" fill="#12B76A"/>
+<text x="1092" y="406" font-size="15" font-weight="bold" fill="#0B1F14">Stale-pool guard on the detail page</text>
+<text x="1092" y="428" font-size="12.5" fill="#47624F">pool &lt; $500 vol/24h or &lt; $5k liquidity → stale</text>
+<text x="1092" y="447" font-size="12.5" fill="#47624F">&gt;25% from CoinGecko price → stale, gap hidden</text>
+<text x="1092" y="466" font-size="12.5" fill="#47624F">xStocks dividend gap (+3.2% KOx) is structural</text>
+<text x="1092" y="485" font-size="12.5" fill="#47624F">chart/trades need a pool; detail never fakes one</text>
+<rect x="36" y="650" width="1528" height="160" rx="12" fill="#FFFFFF" stroke="#C9D8CE" stroke-width="1.5"/>
+<rect x="36" y="650" width="6" height="160" rx="3" fill="#12B76A"/>
+<text x="54" y="676" font-size="15" font-weight="bold" fill="#0B1F14">Proof in the repo</text>
+<text x="54" y="698" font-size="14" fill="#47624F">screenshots/scan-result.jpg + stock.jpg are real emulator captures against live CoinGecko data</text>
+<text x="54" y="717" font-size="14" fill="#47624F">proxy/test/brands.test.ts — 12 brand-matching tests (accents, whole words, owner field, everyday words)</text>
+<rect x="36" y="856" width="1528" height="40" rx="10" fill="#0B1F14"/>
+<text x="56" y="882" font-size="14" font-weight="bold" fill="#F5F5F0">Aisle · scan what you buy, own who makes it · CoinGecko data · Solana Mobile</text>
+</svg>
