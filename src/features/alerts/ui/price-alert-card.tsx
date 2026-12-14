@@ -1,13 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import * as Haptics from 'expo-haptics'
 import { cn } from 'heroui-native/utils'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Text, TextInput, View } from 'react-native'
 
 import type { StockDetail } from '@/features/aisle/api'
 import { formatUsd, timeAgo } from '@/features/aisle/format'
 import { Cta, ink, Label, Money, Paper, Perforation, Tag } from '@/features/aisle/ui/kit'
-import { addAlert, enableAlerts, removeAlert, useAlerts } from '@/features/alerts/alerts'
+import { addAlert, checkAlerts, enableAlerts, removeAlert, useAlerts } from '@/features/alerts/alerts'
 import { CardTitle, Choice, copy, IconButton, inputClass, Notice, placeholderColor } from '@/features/stock/ui/pieces'
 
 export function PriceAlertCard({ stock }: { stock: StockDetail }) {
@@ -21,6 +21,11 @@ export function PriceAlertCard({ stock }: { stock: StockDetail }) {
   const target = Number(text.replace(',', '.'))
   const valid = Number.isFinite(target) && target > 0 && price !== null
   const above = price !== null && target >= price
+
+  // Check this stock's alerts on every price refresh (about every 30 s here), not only from the Market list.
+  useEffect(() => {
+    if (price !== null && mine.some((alert) => !alert.firedAt)) void checkAlerts([stock]).catch(() => undefined)
+  }, [price, mine, stock])
 
   async function add() {
     if (!valid || price === null) return
