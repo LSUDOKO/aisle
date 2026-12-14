@@ -121,7 +121,7 @@ export function PriceChart({ stock }: { stock: StockDetail }) {
                   style={{ left: index * step }}
                 />
                 <View
-                  className="absolute h-3 w-3 rounded-full border-2 border-white dark:border-[#0B1F14]"
+                  className="absolute h-3 w-3 rounded-full border-2 border-white dark:border-[#04130E]"
                   style={{
                     backgroundColor: color,
                     left: index * step - 6,

@@ -19,7 +19,7 @@ import { useTheme } from '@/features/shell/data-access/use-theme'
 // The splash stays up until the fonts are in, so no screen ever paints in the wrong typeface.
 void SplashScreen.preventAutoHideAsync().catch(() => undefined)
 
-const TAB_BAR_HEIGHT = 64
+const TAB_BAR_HEIGHT = 68
 
 export default function Layout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets)
@@ -56,22 +56,47 @@ function useOpenAlertOnTap() {
 
 type IconName = ComponentProps<typeof Ionicons>['name']
 
-// The active tab sits in a tinted pill, so the state reads from shape as well as colour.
+// The active tab sits in a lit glass pill, so the state reads from shape as well as colour.
 function TabIcon({ color, focused, icon }: { color: string; focused: boolean; icon: IconName }) {
-  const { indicatorColor } = useTheme()
+  const { indicatorColor, isDark } = useTheme()
   return (
     <View
       style={{
         alignItems: 'center',
         backgroundColor: focused ? indicatorColor : 'transparent',
-        borderRadius: 15,
-        height: 30,
+        borderColor: focused ? (isDark ? 'rgba(52,211,153,0.28)' : 'rgba(5,150,105,0.22)') : 'transparent',
+        borderRadius: 16,
+        borderWidth: 1,
+        boxShadow: focused && isDark ? 'inset 0 1px 0 rgba(255,255,255,0.10)' : undefined,
+        height: 32,
         justifyContent: 'center',
-        width: 56,
+        width: 60,
       }}
     >
-      <Ionicons color={color} name={focused ? icon : (`${icon}-outline` as IconName)} size={22} />
+      <Ionicons color={color} name={focused ? icon : (`${icon}-outline` as IconName)} size={21} />
     </View>
+  )
+}
+
+// The bar is a glass slab: a faint vertical sheen, a hairline top edge and a lit rim.
+function TabBarBackground() {
+  const { borderColor, isDark } = useTheme()
+  return (
+    <View
+      style={{
+        backgroundImage: isDark
+          ? 'linear-gradient(180deg, #0A1E17, #04110C)'
+          : 'linear-gradient(180deg, #FFFFFF, #F3F7F5)',
+        borderTopColor: borderColor,
+        borderTopWidth: 1,
+        bottom: 0,
+        boxShadow: isDark ? 'inset 0 1px 0 rgba(255,255,255,0.05)' : '0 -4px 16px rgba(6,78,59,0.05)',
+        left: 0,
+        position: 'absolute',
+        right: 0,
+        top: 0,
+      }}
+    />
   )
 }
 
@@ -83,7 +108,7 @@ const tab = (title: string, icon: IconName) => ({
 })
 
 function AppTabs() {
-  const { backgroundColor, borderColor, mutedColor, tintTextColor } = useTheme()
+  const { backgroundColor, mutedColor, tintTextColor } = useTheme()
   const insets = useSafeAreaInsets()
   useOpenAlertOnTap()
 
@@ -93,16 +118,16 @@ function AppTabs() {
         headerShown: false,
         sceneStyle: { backgroundColor },
         tabBarActiveTintColor: tintTextColor,
+        tabBarBackground: () => <TabBarBackground />,
         tabBarHideOnKeyboard: true,
-        tabBarIconStyle: { height: 30, width: 56 },
+        tabBarIconStyle: { height: 32, width: 60 },
         tabBarInactiveTintColor: mutedColor,
         tabBarItemStyle: { paddingTop: 8 },
-        tabBarLabelStyle: { fontFamily: fontFamily.label, fontSize: 12 },
+        tabBarLabelStyle: { fontFamily: fontFamily.label, fontSize: 11, letterSpacing: 0.2, marginTop: 2 },
         // The bar adds the bottom inset as padding itself; the height has to include it.
         tabBarStyle: {
-          backgroundColor,
-          borderTopColor: borderColor,
-          borderTopWidth: 1,
+          backgroundColor: 'transparent',
+          borderTopWidth: 0,
           elevation: 0,
           height: TAB_BAR_HEIGHT + insets.bottom,
         },

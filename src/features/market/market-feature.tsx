@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router'
+import { cn } from 'heroui-native/utils'
 import { useEffect, useState } from 'react'
 import { FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 
@@ -7,18 +8,20 @@ import { formatPct, formatUsd } from '@/features/aisle/format'
 import { useStocks } from '@/features/aisle/queries'
 import { Attribution } from '@/features/aisle/ui/attribution'
 import {
+  Backdrop,
   Chip,
   Cta,
   Delta,
   EmptyState,
+  glass,
   ink,
   Label,
   Money,
-  Perforation,
   SearchField,
   Skeleton,
   Tag,
   TokenAvatar,
+  useGlassRim,
 } from '@/features/aisle/ui/kit'
 import { checkAlerts } from '@/features/alerts/alerts'
 import { MARKET_SORTS, marketRows, type MarketSort } from '@/features/market/market-sort'
@@ -43,7 +46,8 @@ export function MarketFeature() {
   const failed = stocks.isError && !stocks.data
 
   return (
-    <View className="flex-1 bg-white dark:bg-[#0B1F14]">
+    <View className="flex-1">
+      <Backdrop />
       <View className="gap-3 pb-3 pt-1">
         <SearchField
           accessibilityLabel="Search tokenized stocks"
@@ -72,13 +76,10 @@ export function MarketFeature() {
       </View>
 
       {stocks.isLoading ? (
-        <View accessibilityLabel="Loading stocks" className="px-4">
-          <Skeleton className="mb-2 h-4 w-48" />
+        <View accessibilityLabel="Loading stocks" className="gap-2 px-4">
+          <Skeleton className="mb-1 h-4 w-48" />
           {SKELETON_ROWS.map((row) => (
-            <View key={row}>
-              {row > 0 ? <Perforation /> : null}
-              <SkeletonRow />
-            </View>
+            <SkeletonRow key={row} />
           ))}
         </View>
       ) : failed ? (
@@ -92,7 +93,7 @@ export function MarketFeature() {
         <FlatList
           contentContainerStyle={{ flexGrow: 1, paddingBottom: 24, paddingHorizontal: 16 }}
           data={rows}
-          ItemSeparatorComponent={Perforation}
+          ItemSeparatorComponent={RowGap}
           keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
           keyExtractor={(stock) => stock.id}
@@ -134,7 +135,7 @@ export function MarketFeature() {
           }
           ListFooterComponentStyle={{ marginTop: 'auto' }}
           ListHeaderComponent={
-            <View className="gap-2 pb-1">
+            <View className="gap-2 pb-2">
               {stocks.isError ? (
                 <Tag icon="cloud-offline-outline" tone="warn">
                   Offline. These are the last prices loaded.
@@ -166,7 +167,13 @@ export function MarketFeature() {
   )
 }
 
+function RowGap() {
+  return <View className="h-2" />
+}
+
+// One stock as a glass row card: logo, name and ticker, then price and the 24h move in a tinted pill.
 function StockRow({ onPress, sort, stock }: { onPress: () => void; sort: MarketSort; stock: Stock }) {
+  const rim = useGlassRim()
   const ticker = stock.tokenSymbol ?? stock.symbol.toUpperCase()
   // The second figure follows the sort: volume when ranking by trading, size otherwise.
   const metric =
@@ -177,24 +184,27 @@ function StockRow({ onPress, sort, stock }: { onPress: () => void; sort: MarketS
     <Pressable
       accessibilityLabel={`${stock.name}, ${ticker}, ${formatUsd(stock.price, 2)}, ${formatPct(stock.change24h)} in 24 hours`}
       accessibilityRole="button"
-      className="min-h-[68px] flex-row items-center gap-3 py-3 active:opacity-60"
+      className={cn('min-h-[72px] flex-row items-center gap-3 rounded-2xl px-4 py-3 active:opacity-70', glass)}
       onPress={onPress}
+      style={{ boxShadow: rim }}
     >
-      <TokenAvatar image={stock.image} symbol={stock.symbol} />
+      <TokenAvatar image={stock.image} size={42} symbol={stock.symbol} />
       <View className="flex-1 gap-0.5">
         <Text className="text-base font-semibold text-neutral-900 dark:text-white" numberOfLines={1}>
           {stock.name}
         </Text>
         <View className="flex-row items-center gap-2">
-          <Money className="text-xs font-medium text-neutral-700 dark:text-neutral-300">{ticker}</Money>
+          <View className="rounded-md bg-black/5 px-1.5 py-0.5 dark:bg-white/10">
+            <Money className="text-[11px] font-semibold text-neutral-700 dark:text-neutral-200">{ticker}</Money>
+          </View>
           <Money className="flex-1 text-xs text-neutral-600 dark:text-neutral-400" numberOfLines={1}>
             {metric}
           </Money>
         </View>
       </View>
-      <View className="items-end gap-0.5">
-        <Money className="text-base font-medium">{formatUsd(stock.price, 2)}</Money>
-        <Delta value={stock.change24h} />
+      <View className="items-end gap-1">
+        <Money className="text-base font-semibold">{formatUsd(stock.price, 2)}</Money>
+        <Delta className="text-xs" pill value={stock.change24h} />
       </View>
     </Pressable>
   )
@@ -203,8 +213,8 @@ function StockRow({ onPress, sort, stock }: { onPress: () => void; sort: MarketS
 // The same boxes as a StockRow, so the list does not move when prices arrive.
 function SkeletonRow() {
   return (
-    <View className="min-h-[68px] flex-row items-center gap-3 py-3">
-      <Skeleton className="h-10 w-10 rounded-full" />
+    <View className={cn('min-h-[72px] flex-row items-center gap-3 rounded-2xl px-4 py-3', glass)}>
+      <Skeleton className="h-[42px] w-[42px] rounded-full" />
       <View className="flex-1 gap-2">
         <Skeleton className="h-4 w-36" />
         <Skeleton className="h-3 w-24" />

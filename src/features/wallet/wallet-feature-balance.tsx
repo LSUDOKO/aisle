@@ -33,7 +33,9 @@ export function WalletFeatureBalance({ account }: { account: Account }) {
   return (
     <Paper>
       <View className="flex-row items-center gap-3">
-        <Ionicons color={ink.brand} name="flash-outline" size={22} />
+        <View className="h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 dark:bg-emerald-400/10">
+          <Ionicons color={ink.brand} name="flash-outline" size={20} />
+        </View>
         <View className="flex-1 gap-0.5">
           <Text className={cn('text-base font-bold', copy.strong)}>SOL balance</Text>
           <Text className={cn('text-sm', copy.soft)}>Pays network fees. On {cluster.label}.</Text>
@@ -49,7 +51,7 @@ export function WalletFeatureBalance({ account }: { account: Account }) {
         {value !== undefined ? (
           <Money className="text-2xl font-bold">{formatLamports(value)}</Money>
         ) : balance.isError ? (
-          <Text className={cn('text-base font-semibold', copy.body)}>Unavailable</Text>
+          <Text className="text-base font-semibold text-neutral-700 dark:text-neutral-300">Unavailable</Text>
         ) : (
           <Skeleton className="h-7 w-40" />
         )}

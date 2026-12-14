@@ -5,7 +5,7 @@ import * as Linking from 'expo-linking'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { useCallback, useRef, useState, type ComponentRef } from 'react'
-import { Dimensions, Keyboard, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native'
+import { Dimensions, Keyboard, Pressable, ScrollView, Text, View } from 'react-native'
 import Animated, { Easing, useReducedMotion, withTiming, type EntryAnimationsValues } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -13,11 +13,10 @@ import { api, type Stock } from '@/features/aisle/api'
 import { useStocks } from '@/features/aisle/queries'
 import { addToShelf, SHELF_KEY, useStored, type ShelfItem } from '@/features/aisle/storage'
 import { Attribution } from '@/features/aisle/ui/attribution'
-import { BarcodeRule, Chip, ink, SearchField } from '@/features/aisle/ui/kit'
+import { Backdrop, brandGradient, Chip, ink, LogoMark, SearchField } from '@/features/aisle/ui/kit'
 import { ScanUiReceipt, type ScanState } from '@/features/scan/scan-ui-receipt'
 import { ScanUiScanner, type ScannerMode } from '@/features/scan/scan-ui-scanner'
 import { ScanUiShelf } from '@/features/scan/scan-ui-shelf'
-import { useTheme } from '@/features/shell/data-access/use-theme'
 import { formatError } from '@/features/wallet/util/format-error'
 
 const BARCODE = /^\d{8,14}$/
@@ -29,13 +28,18 @@ const EXAMPLES = ['Coca-Cola', 'Gillette', 'iPhone', 'Nike', 'Doritos', 'Pampers
 // The screen is locked to portrait, so the camera's height can be fixed once. It must not follow the
 // window, which shrinks when the keyboard opens.
 const CAMERA_HEIGHT = Math.round(Math.min(340, Math.max(260, Dimensions.get('screen').height * 0.36)))
-// The receipt is narrower than the panel it comes out of.
-const RECEIPT_INSET = 24
-// How much of the scanner panel stays in view above a printed receipt.
+// The result card is narrower than the panel it comes out of.
+const RECEIPT_INSET = 20
+// How much of the scanner panel stays in view above a result card.
 const PANEL_PEEK = 112
+// The scanner panel is deep emerald in both themes. Its gradient starts at the header's colour, so the
+// fixed header and the scrolling panel read as one surface.
+const PANEL = '#062A20'
+const PANEL_GRADIENT =
+  'radial-gradient(ellipse 70% 60% at 100% 100%, rgba(52,211,153,0.20), transparent), linear-gradient(180deg, #062A20, #04261C)'
 
-// The receipt slides down out of the scanner panel like paper leaving a till. Its wrapper clips it,
-// so it appears at the panel's bottom edge. With reduced motion on, the timing resolves at once.
+// The result card slides down out of the scanner panel. Its wrapper clips it, so it appears at the
+// panel's bottom edge. With reduced motion on, the timing resolves at once.
 function printOut(values: EntryAnimationsValues) {
   'worklet'
   return {
@@ -49,8 +53,6 @@ function printOut(values: EntryAnimationsValues) {
 export function ScanFeature() {
   const insets = useSafeAreaInsets()
   const router = useRouter()
-  const { isDark } = useTheme()
-  const { width } = useWindowDimensions()
   const still = useReducedMotion()
   const [permission, requestPermission] = useCameraPermissions()
   const [focused, setFocused] = useState(false)
@@ -164,25 +166,23 @@ export function ScanFeature() {
       : focused && !paused
         ? 'live'
         : 'paused'
-  const receiptWidth = width - RECEIPT_INSET * 2
 
   return (
-    <View className="flex-1 bg-white dark:bg-[#0B1F14]">
-      {/* The top of this screen is the dark scanner panel in both themes, so the status bar is always light here. */}
+    <View className="flex-1">
+      <Backdrop hero />
+      {/* The top of this screen is the deep emerald scanner panel in both themes, so the status bar is always light here. */}
       {focused ? <StatusBar style="light" /> : null}
 
       <View
-        className="flex-row items-end justify-between bg-[#0B1F14] px-4 pb-3 dark:bg-[#07160E]"
-        style={{ paddingTop: insets.top + 8 }}
+        className="flex-row items-center gap-3 px-5 pb-4"
+        style={{ backgroundColor: PANEL, paddingTop: insets.top + 12 }}
       >
+        <LogoMark size={40} />
         <View className="flex-1">
-          <Text accessibilityRole="header" className="text-[26px] font-bold leading-8 text-[#F5F5F0]">
+          <Text accessibilityRole="header" className="text-[26px] font-bold leading-8 tracking-tight text-[#ECFDF5]">
             Aisle
           </Text>
-          <Text className="text-[13px] leading-5 text-[#B8C2BB]">Scan what you buy. Own who makes it.</Text>
-        </View>
-        <View className="pb-1 opacity-50">
-          <BarcodeRule color={ink.paper} height={22} seed="aisle" width={56} />
+          <Text className="font-sans text-[13px] leading-5 text-[#A7C4B8]">Scan what you buy. Own who makes it.</Text>
         </View>
       </View>
 
@@ -193,22 +193,25 @@ export function ScanFeature() {
         showsVerticalScrollIndicator={false}
       >
         <View
-          className="rounded-b-[28px] bg-[#0B1F14] pb-4 dark:bg-[#07160E]"
+          className="rounded-b-[32px] border-b border-white/10 pb-5"
           onLayout={(event) => {
             panelHeight.current = event.nativeEvent.layout.height
           }}
+          style={{ backgroundImage: PANEL_GRADIENT }}
         >
-          <ScanUiScanner
-            height={CAMERA_HEIGHT}
-            locked={state.kind === 'loading'}
-            mode={mode}
-            onAllow={() => void requestPermission()}
-            onBarcode={onBarcode}
-            onOpenSettings={() => void Linking.openSettings()}
-            onResume={reset}
-            onToggleTorch={() => setTorch((value) => !value)}
-            torch={torch}
-          />
+          <View className="mx-4 overflow-hidden rounded-[28px] border border-white/10">
+            <ScanUiScanner
+              height={CAMERA_HEIGHT}
+              locked={state.kind === 'loading'}
+              mode={mode}
+              onAllow={() => void requestPermission()}
+              onBarcode={onBarcode}
+              onOpenSettings={() => void Linking.openSettings()}
+              onResume={reset}
+              onToggleTorch={() => setTorch((value) => !value)}
+              torch={torch}
+            />
+          </View>
 
           <View className="flex-row gap-2 px-4 pt-4">
             <SearchField
@@ -226,17 +229,20 @@ export function ScanFeature() {
               accessibilityState={{ disabled: !text.trim() }}
               className={
                 text.trim()
-                  ? 'h-12 w-12 items-center justify-center rounded-2xl bg-[#12B76A] active:opacity-80'
-                  : 'h-12 w-12 items-center justify-center rounded-2xl bg-[#12B76A] opacity-40'
+                  ? 'h-12 w-12 items-center justify-center rounded-2xl active:opacity-80'
+                  : 'h-12 w-12 items-center justify-center rounded-2xl opacity-40'
               }
               disabled={!text.trim()}
               onPress={() => void lookup(text)}
+              style={{ backgroundImage: brandGradient, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.45)' }}
             >
               <Ionicons color={ink.brandDeep} name="arrow-forward" size={22} />
             </Pressable>
           </View>
 
-          <Text className="px-4 pb-2 pt-3 text-xs text-[#B8C2BB]">No barcode in reach? Try one of these.</Text>
+          <Text className="px-5 pb-2 pt-4 font-sans text-xs text-[#A7C4B8]">
+            No barcode in reach? Try one of these.
+          </Text>
           <ScrollView
             contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingVertical: 4 }}
             horizontal
@@ -263,7 +269,6 @@ export function ScanFeature() {
           <View className="overflow-hidden" onLayout={showReceipt} style={{ marginHorizontal: RECEIPT_INSET }}>
             <Animated.View entering={printOut} key={ticket}>
               <ScanUiReceipt
-                dark={isDark}
                 onBrowse={() => router.push('/market')}
                 onReset={reset}
                 onSeeStock={() => {
@@ -272,7 +277,6 @@ export function ScanFeature() {
                 state={state}
                 stock={found}
                 stocksLoading={stocks.isLoading}
-                width={receiptWidth}
               />
             </Animated.View>
           </View>

@@ -4,7 +4,7 @@ import { cn } from 'heroui-native/utils'
 import { Text, View } from 'react-native'
 
 import { useCurrency } from '@/features/aisle/storage'
-import { ink, Paper, Perforation, type IconName } from '@/features/aisle/ui/kit'
+import { IconWell, ink, Paper, Perforation, useIsDark, type IconName } from '@/features/aisle/ui/kit'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 import { copy } from '@/features/stock/ui/pieces'
 import { WalletUiConnectButton } from '@/features/wallet/ui/wallet-ui-connect-button'
@@ -21,8 +21,9 @@ export function WalletFeatureEntry() {
         <WalletFeatureConnected account={account} wallet={wallet} />
       ) : (
         <View className="gap-5 pt-4">
-          <View className="gap-2">
-            <Text accessibilityRole="header" className={cn('text-3xl font-extrabold', copy.strong)}>
+          <View className="gap-3">
+            <IconWell icon="wallet-outline" size={56} />
+            <Text accessibilityRole="header" className={cn('text-3xl font-extrabold tracking-tight', copy.strong)}>
               Your basket is your wallet
             </Text>
             <Text className={cn('text-base leading-relaxed', copy.body)}>
@@ -63,9 +64,12 @@ export function WalletFeatureEntry() {
 }
 
 function Benefit({ body, icon, title }: { body: string; icon: IconName; title: string }) {
+  const dark = useIsDark()
   return (
     <View className="flex-row gap-3">
-      <Ionicons color={ink.brand} name={icon} size={22} style={{ marginTop: 2 }} />
+      <View className="h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 dark:bg-emerald-400/10">
+        <Ionicons color={dark ? ink.brandBright : '#047857'} name={icon} size={20} />
+      </View>
       <View className="flex-1 gap-0.5">
         <Text className={cn('text-base font-bold', copy.strong)}>{title}</Text>
         <Text className={cn('text-sm leading-5', copy.body)}>{body}</Text>

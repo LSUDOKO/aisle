@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react'
 // community clipboard package is a new native dependency, which this pass does not allow.
 import { Clipboard, Pressable, Text, View } from 'react-native'
 
-import { Cta, ink, Label, Money, Paper, Perforation, Tag } from '@/features/aisle/ui/kit'
+import { brandGradient, Cta, glass, ink, Label, Money, Paper, Perforation, Tag } from '@/features/aisle/ui/kit'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { copy } from '@/features/stock/ui/pieces'
 import { useGetPrimarySkrDomain } from '@/features/wallet/data-access/use-get-primary-skr-domain'
@@ -58,8 +58,11 @@ export function WalletFeatureAccount({ account, disconnect }: { account: Account
   return (
     <Paper>
       <View className="flex-row items-center gap-3">
-        <View className="h-11 w-11 items-center justify-center rounded-full bg-[#12B76A]/15">
-          <Ionicons color={ink.brand} name="wallet" size={22} />
+        <View
+          className="h-12 w-12 items-center justify-center rounded-full"
+          style={{ backgroundImage: brandGradient, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.45)' }}
+        >
+          <Ionicons color={ink.brandDeep} name="wallet" size={22} />
         </View>
         <View className="flex-1 gap-1">
           <Text className={cn('text-lg font-bold', copy.strong)} numberOfLines={1}>
@@ -77,13 +80,16 @@ export function WalletFeatureAccount({ account, disconnect }: { account: Account
       <View className="flex-row items-center gap-3">
         <View className="flex-1 gap-0.5">
           <Label>Address</Label>
-          <Money className="text-sm">{ellipsify(account.address, 8)}</Money>
+          <Money className="text-sm font-medium">{ellipsify(account.address, 8)}</Money>
         </View>
         <Pressable
           accessibilityLabel={copied ? 'Address copied' : 'Copy wallet address'}
           accessibilityLiveRegion="polite"
           accessibilityRole="button"
-          className="min-h-11 min-w-24 flex-row items-center justify-center gap-1.5 rounded-xl border border-black/20 px-3 active:opacity-70 dark:border-white/25"
+          className={cn(
+            'min-h-11 min-w-24 flex-row items-center justify-center gap-1.5 rounded-xl px-3 active:opacity-70',
+            glass,
+          )}
           onPress={() => {
             Clipboard.setString(account.address)
             void Haptics.selectionAsync()

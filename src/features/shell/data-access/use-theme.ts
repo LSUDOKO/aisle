@@ -7,16 +7,17 @@ import { fontFamily } from '@/features/shell/data-access/fonts'
 export type Theme = 'dark' | 'light' | 'system'
 export type ThemeOption = { label: string; name: Theme }
 
-const ACTIVE_TINT = '#12B76A'
+const ACTIVE_TINT = '#10B981'
 // Brand green dark or light enough to carry small text at AA on the page background.
 const TINT_TEXT_DARK = '#34D399'
-const TINT_TEXT_LIGHT = '#0A6B3D'
-const BG_DARK = '#0B1F14'
-const BG_LIGHT = '#FFFFFF'
-const FG_DARK = '#FAFAFA'
-const FG_LIGHT = '#0B1F14'
-const MUTED_DARK = '#A3A3A3'
-const MUTED_LIGHT = '#6B7280'
+const TINT_TEXT_LIGHT = '#047857'
+// The top of the page backdrop (see Backdrop in the kit), so headers and the canvas meet without a seam.
+const BG_DARK = '#04130E'
+const BG_LIGHT = '#F3F7F5'
+const FG_DARK = '#ECFDF5'
+const FG_LIGHT = '#052E1F'
+const MUTED_DARK = '#8EA39A'
+const MUTED_LIGHT = '#4F625A'
 
 const themes: ThemeOption[] = [
   { label: 'Dark', name: 'dark' },
@@ -68,10 +69,10 @@ export function useTheme(): UseThemeResult {
   return {
     activeTheme: hasAdaptiveThemes ? 'system' : theme,
     backgroundColor,
-    borderColor: isLight ? '#E5E5E0' : '#1B3A29',
+    borderColor: isLight ? 'rgba(6,78,59,0.08)' : 'rgba(255,255,255,0.08)',
     foregroundColor,
     iconColor: { default: mutedColor, selected: ACTIVE_TINT },
-    indicatorColor: isLight ? '#DCFCE7' : '#1B3A29',
+    indicatorColor: isLight ? 'rgba(16,185,129,0.16)' : 'rgba(52,211,153,0.16)',
     isDark,
     isLight,
     mutedColor,

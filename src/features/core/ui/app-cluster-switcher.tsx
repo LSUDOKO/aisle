@@ -31,7 +31,7 @@ export function AppClusterSwitcher({
               'w-full flex-row items-center justify-between gap-3 rounded-2xl border px-4 py-3',
               isSelected
                 ? 'border-blue-500 bg-blue-50 dark:bg-blue-950'
-                : 'border-neutral-200 bg-white dark:border-neutral-800 dark:bg-black',
+                : 'border-black/5 bg-white/80 dark:border-white/10 dark:bg-white/5',
             )}
             key={cluster.id}
             onPress={() => {
@@ -52,7 +52,7 @@ export function AppClusterSwitcher({
                 >
                   {cluster.label}
                 </Label>
-                {isActive ? <Ionicons color="#22C55E" name="checkmark-circle" size={16} /> : null}
+                {isActive ? <Ionicons color="#10B981" name="checkmark-circle" size={16} /> : null}
               </View>
               <Description>{cluster.url || 'No RPC URL configured.'}</Description>
             </View>

@@ -13,7 +13,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 
-import { ink, type IconName } from '@/features/aisle/ui/kit'
+import { brandGradient, ink, type IconName } from '@/features/aisle/ui/kit'
 
 // What the camera area is showing.
 //   live     reading barcodes
@@ -26,6 +26,8 @@ export type ScannerMode = 'ask' | 'blocked' | 'live' | 'paused' | 'pending'
 const FRAME_HEIGHT = 132
 const SIDE = 32
 const BRACKET = 26
+// A soft mint glow under the sweeping line.
+const SWEEP = { boxShadow: '0 0 12px rgba(52,211,153,0.8)' }
 
 export function ScanUiScanner({
   height,
@@ -67,9 +69,10 @@ export function ScanUiScanner({
             accessibilityState={{ checked: torch }}
             className={
               torch
-                ? 'absolute right-3 top-3 h-11 w-11 items-center justify-center rounded-full bg-[#12B76A]'
-                : 'absolute right-3 top-3 h-11 w-11 items-center justify-center rounded-full bg-black/55'
+                ? 'absolute right-3 top-3 h-11 w-11 items-center justify-center rounded-full'
+                : 'absolute right-3 top-3 h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/45'
             }
+            style={torch ? { backgroundImage: brandGradient } : undefined}
             onPress={() => {
               void Haptics.selectionAsync()
               onToggleTorch()
@@ -82,7 +85,10 @@ export function ScanUiScanner({
             />
           </Pressable>
           <View className="pointer-events-none absolute bottom-3 left-0 right-0 items-center">
-            <View className="rounded-full bg-black/60 px-3.5 py-1.5">
+            <View className="flex-row items-center gap-1.5 rounded-full border border-white/10 bg-black/55 px-3.5 py-1.5">
+              <View
+                className={locked ? 'h-1.5 w-1.5 rounded-full bg-[#34D399]' : 'h-1.5 w-1.5 rounded-full bg-white/70'}
+              />
               <Text className="text-[13px] font-medium text-white">
                 {locked ? 'Got it. Looking it up' : 'Line up the barcode inside the frame'}
               </Text>
@@ -134,7 +140,7 @@ function Viewfinder({ locked }: { locked: boolean }) {
   const line = useAnimatedStyle(() => ({
     transform: [{ translateY: 10 + sweep.get() * (FRAME_HEIGHT - 22) }],
   }))
-  const color = locked ? ink.brand : ink.paper
+  const color = locked ? ink.brandBright : '#ECFDF5'
 
   return (
     <View
@@ -152,11 +158,14 @@ function Viewfinder({ locked }: { locked: boolean }) {
           <Bracket color={color} corner="bl" />
           <Bracket color={color} corner="br" />
           {locked ? null : moving ? (
-            <Animated.View className="absolute left-3 right-3 top-0 h-0.5 rounded-full bg-[#12B76A]" style={line} />
+            <Animated.View
+              className="absolute left-3 right-3 top-0 h-0.5 rounded-full bg-[#34D399]"
+              style={[line, SWEEP]}
+            />
           ) : (
             <View
-              className="absolute left-3 right-3 h-0.5 rounded-full bg-[#12B76A]"
-              style={{ top: FRAME_HEIGHT / 2 - 1 }}
+              className="absolute left-3 right-3 h-0.5 rounded-full bg-[#34D399]"
+              style={[{ top: FRAME_HEIGHT / 2 - 1 }, SWEEP]}
             />
           )}
         </View>
@@ -189,6 +198,8 @@ function Bracket({ color, corner }: { color: string; corner: 'bl' | 'br' | 'tl' 
 }
 
 // The camera area when it is not showing a picture. Always on the dark panel, so colours are fixed.
+const MESSAGE_BG =
+  'radial-gradient(ellipse 80% 70% at 50% 0%, rgba(52,211,153,0.16), transparent), linear-gradient(180deg, #08352A, #041F17)'
 function Message({
   action,
   body,
@@ -203,21 +214,25 @@ function Message({
   title: string
 }) {
   return (
-    <View className="flex-1 items-center justify-center gap-2 bg-[#07160E] px-8">
-      <View className="mb-1 h-14 w-14 items-center justify-center rounded-full bg-white/10">
-        <Ionicons color={ink.paper} name={icon} size={26} />
+    <View className="flex-1 items-center justify-center gap-2 px-8" style={{ backgroundImage: MESSAGE_BG }}>
+      <View
+        className="mb-1 h-14 w-14 items-center justify-center rounded-full border border-white/15 bg-white/10"
+        style={{ boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.12)' }}
+      >
+        <Ionicons color={ink.mint} name={icon} size={26} />
       </View>
-      <Text className="text-center text-lg font-bold text-[#F5F5F0]">{title}</Text>
-      <Text className="text-center text-sm leading-5 text-[#B8C2BB]">{body}</Text>
+      <Text className="text-center text-lg font-bold text-[#ECFDF5]">{title}</Text>
+      <Text className="text-center font-sans text-sm leading-5 text-[#A7C4B8]">{body}</Text>
       <Pressable
         accessibilityRole="button"
-        className="mt-2 min-h-11 items-center justify-center rounded-full bg-[#12B76A] px-6 active:opacity-80"
+        className="mt-2 min-h-11 items-center justify-center rounded-full px-6 active:opacity-80"
         onPress={() => {
           void Haptics.selectionAsync()
           onPress()
         }}
+        style={{ backgroundImage: brandGradient, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.45)' }}
       >
-        <Text className="text-sm font-bold text-[#0B1F14]">{action}</Text>
+        <Text className="text-sm font-bold text-[#022C22]">{action}</Text>
       </Pressable>
     </View>
   )

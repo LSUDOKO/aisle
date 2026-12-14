@@ -1,24 +1,29 @@
 import { JetBrainsMono_400Regular } from '@expo-google-fonts/jetbrains-mono/400Regular'
-import { JetBrainsMono_500Medium } from '@expo-google-fonts/jetbrains-mono/500Medium'
-import { JetBrainsMono_700Bold } from '@expo-google-fonts/jetbrains-mono/700Bold'
-import { SpaceGrotesk_400Regular } from '@expo-google-fonts/space-grotesk/400Regular'
-import { SpaceGrotesk_500Medium } from '@expo-google-fonts/space-grotesk/500Medium'
-import { SpaceGrotesk_600SemiBold } from '@expo-google-fonts/space-grotesk/600SemiBold'
-import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk/700Bold'
+import { Manrope_400Regular } from '@expo-google-fonts/manrope/400Regular'
+import { Manrope_500Medium } from '@expo-google-fonts/manrope/500Medium'
+import { Manrope_600SemiBold } from '@expo-google-fonts/manrope/600SemiBold'
+import { Sora_600SemiBold } from '@expo-google-fonts/sora/600SemiBold'
+import { Sora_700Bold } from '@expo-google-fonts/sora/700Bold'
+import { Sora_800ExtraBold } from '@expo-google-fonts/sora/800ExtraBold'
 
 // The keys are the React Native family names. src/global.css and the kit refer to them by these exact strings.
+// Sora is the display face (headings, buttons, big figures); Manrope carries body copy.
 export const fontAssets = {
   JetBrainsMono_400Regular,
-  JetBrainsMono_500Medium,
-  JetBrainsMono_700Bold,
-  SpaceGrotesk_400Regular,
-  SpaceGrotesk_500Medium,
-  SpaceGrotesk_600SemiBold,
-  SpaceGrotesk_700Bold,
+  Manrope_400Regular,
+  Manrope_500Medium,
+  Manrope_600SemiBold,
+  Sora_600SemiBold,
+  Sora_700Bold,
+  Sora_800ExtraBold,
 }
 
 // For places that take a style object instead of a class: navigation headers and the tab bar.
 export const fontFamily = {
-  display: 'SpaceGrotesk_700Bold',
-  label: 'SpaceGrotesk_600SemiBold',
+  body: 'Manrope_400Regular',
+  bodyMedium: 'Manrope_500Medium',
+  bodySemibold: 'Manrope_600SemiBold',
+  display: 'Sora_700Bold',
+  displayHeavy: 'Sora_800ExtraBold',
+  label: 'Sora_600SemiBold',
 } as const

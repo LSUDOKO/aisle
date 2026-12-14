@@ -6,7 +6,7 @@ import { Text, View } from 'react-native'
 
 import { CURRENCIES, useCurrency } from '@/features/aisle/storage'
 import { Attribution } from '@/features/aisle/ui/attribution'
-import { Chip, ink, LineItem, Paper, Perforation } from '@/features/aisle/ui/kit'
+import { Chip, ink, LineItem, LogoMark, Paper, Perforation } from '@/features/aisle/ui/kit'
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 import { ShellUiThemeSwitcher } from '@/features/shell/ui/shell-ui-theme-switcher'
@@ -60,7 +60,7 @@ export function SettingsFeatureEntry() {
           onPress={() => router.push('/settings/cluster')}
           title="Cluster"
         />
-        <Perforation className="mx-4" />
+        <Perforation className="ml-[68px] mr-4" />
         <RowLink
           body="Sign in, sign a message or send a memo to check your wallet connection."
           icon="construct-outline"
@@ -70,7 +70,15 @@ export function SettingsFeatureEntry() {
       </Paper>
 
       <Paper>
-        <CardTitle icon="information-circle-outline">About {appName}</CardTitle>
+        <View className="flex-row items-center gap-3">
+          <LogoMark size={44} />
+          <View className="flex-1">
+            <Text accessibilityRole="header" className={cn('text-lg font-bold tracking-tight', copy.strong)}>
+              About {appName}
+            </Text>
+            <Text className={cn('text-xs', copy.soft)}>Scan what you buy. Own who makes it.</Text>
+          </View>
+        </View>
         <Text className={cn('text-sm leading-relaxed', copy.body)}>
           Scan what you buy, own who makes it. Aisle finds the listed company behind a product and shows its tokenized
           stock on Solana, with prices and pool data from CoinGecko.

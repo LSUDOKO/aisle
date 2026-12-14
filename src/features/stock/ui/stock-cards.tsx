@@ -162,7 +162,7 @@ export function TradesCard({ id }: { id: string }) {
                   <Text
                     className={cn(
                       'text-sm font-semibold',
-                      buy ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400',
+                      buy ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400',
                     )}
                   >
                     {buy ? 'Buy' : 'Sell'}

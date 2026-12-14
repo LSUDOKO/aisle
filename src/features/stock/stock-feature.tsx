@@ -8,7 +8,7 @@ import { formatFiat, formatUsd } from '@/features/aisle/format'
 import { useFiatRate, useStock } from '@/features/aisle/queries'
 import { useCurrency } from '@/features/aisle/storage'
 import { Attribution } from '@/features/aisle/ui/attribution'
-import { Cta, Delta, EmptyState, Money, Skeleton, Tag, TokenAvatar } from '@/features/aisle/ui/kit'
+import { Backdrop, Cta, Delta, EmptyState, Money, Skeleton, Tag, TokenAvatar, useIsDark } from '@/features/aisle/ui/kit'
 import { PriceAlertCard } from '@/features/alerts/ui/price-alert-card'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 import { formatError } from '@/features/wallet/util/format-error'
@@ -58,6 +58,7 @@ function StockPage({ fetchedAt, stale, stock }: { fetchedAt: string; stale: bool
   const { cluster } = useAppCluster()
   const trade = useRef({ height: 0, y: 0 })
   const [tradeInView, setTradeInView] = useState(false)
+  const dark = useIsDark()
   const symbol = stock.tokenSymbol ?? stock.symbol.toUpperCase()
 
   function onScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
@@ -67,7 +68,8 @@ function StockPage({ fetchedAt, stale, stock }: { fetchedAt: string; stale: bool
   }
 
   return (
-    <View className="flex-1 bg-white dark:bg-[#0B1F14]">
+    <View className="flex-1">
+      <Backdrop />
       <Stack.Screen options={{ title: symbol }} />
       <ScrollView
         className="flex-1"
@@ -97,14 +99,22 @@ function StockPage({ fetchedAt, stale, stock }: { fetchedAt: string; stale: bool
       </ScrollView>
 
       {tradeInView ? null : (
-        <View className="flex-row items-center gap-3 border-t border-black/10 bg-white px-4 py-2 dark:border-white/15 dark:bg-[#0B1F14]">
+        <View
+          className="flex-row items-center gap-3 border-t border-black/5 px-4 py-2.5 dark:border-white/10"
+          style={{
+            backgroundImage: dark
+              ? 'linear-gradient(180deg, #0A1E17, #071812)'
+              : 'linear-gradient(180deg, #FFFFFF, #F7FAF8)',
+            boxShadow: dark ? 'inset 0 1px 0 rgba(255,255,255,0.05)' : '0 -6px 18px rgba(6,78,59,0.06)',
+          }}
+        >
           <View className="flex-1">
-            <Text className={cn('text-xs font-semibold', copy.soft)} numberOfLines={1}>
+            <Text className="text-xs font-semibold text-neutral-600 dark:text-neutral-400" numberOfLines={1}>
               {symbol}
             </Text>
             <View className="flex-row items-center gap-2">
               <Money className="text-lg font-bold">{formatUsd(stock.price, 2)}</Money>
-              <Delta value={stock.change24h} />
+              <Delta className="text-xs" pill value={stock.change24h} />
             </View>
           </View>
           <Cta
@@ -127,14 +137,18 @@ function Hero({ stock }: { stock: StockDetail }) {
   const ticker = stock.symbol.toUpperCase()
 
   return (
-    <View className="gap-3">
+    <View className="gap-4">
       <View className="flex-row items-center gap-3">
         <TokenAvatar image={stock.image} size={52} symbol={stock.symbol} />
         <View className="flex-1 gap-0.5">
-          <Text accessibilityRole="header" className={cn('text-2xl font-extrabold', copy.strong)} numberOfLines={2}>
+          <Text
+            accessibilityRole="header"
+            className={cn('text-2xl font-bold tracking-tight', copy.strong)}
+            numberOfLines={2}
+          >
             {stock.name}
           </Text>
-          <Text className={cn('text-sm', copy.soft)}>
+          <Text className={cn('font-sans text-sm', copy.soft)}>
             {stock.tokenSymbol ?? ticker} token{stock.issuer ? `, issued by ${stock.issuer}` : ''}
           </Text>
         </View>
@@ -148,14 +162,16 @@ function Hero({ stock }: { stock: StockDetail }) {
           accessible
           className="flex-row items-end gap-3"
         >
-          <Money className="text-4xl font-extrabold">{formatUsd(stock.price, 2)}</Money>
-          <View className="flex-row items-center gap-1.5 pb-1.5">
-            <Delta className="text-base" value={stock.change24h} />
-            <Text className={cn('text-sm', copy.soft)}>24h</Text>
+          <Money className="text-[42px] font-extrabold leading-[48px] tracking-tight">
+            {formatUsd(stock.price, 2)}
+          </Money>
+          <View className="flex-row items-center gap-1.5 pb-2.5">
+            <Delta className="text-sm" pill value={stock.change24h} />
+            <Text className={cn('font-sans text-sm', copy.soft)}>24h</Text>
           </View>
         </View>
         {/* The line is always there, so the page does not jump when the exchange rate arrives. */}
-        <Text className={cn('min-h-5 text-sm', copy.soft)}>
+        <Text className={cn('min-h-5 font-sans text-sm', copy.soft)}>
           {currency === 'usd'
             ? 'Per share, in US dollars'
             : local

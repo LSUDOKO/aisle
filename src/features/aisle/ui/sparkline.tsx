@@ -36,14 +36,14 @@ export function Sparkline({
         <>
           <Defs>
             <LinearGradient id="fade" x1="0" x2="0" y1="0" y2="1">
-              <Stop offset="0" stopColor={color} stopOpacity={0.28} />
+              <Stop offset="0" stopColor={color} stopOpacity={0.32} />
               <Stop offset="1" stopColor={color} stopOpacity={0} />
             </LinearGradient>
           </Defs>
           <Path d={`${line} L${width},${height} L0,${height} Z`} fill="url(#fade)" />
         </>
       ) : null}
-      <Path d={line} fill="none" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} />
+      <Path d={line} fill="none" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} />
     </Svg>
   )
 }

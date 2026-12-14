@@ -33,7 +33,7 @@ function AppWalletProviders({ children }: PropsWithChildren) {
 
   return (
     <MobileWalletProvider cluster={cluster} identity={identity}>
-      <View className="flex-1 bg-white dark:bg-black">
+      <View className="flex-1 bg-[#F3F7F5] dark:bg-[#04130E]">
         {children}
         <ShellUiThemeStatusBar />
       </View>

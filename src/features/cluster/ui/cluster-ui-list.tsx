@@ -34,7 +34,9 @@ export function ClusterUiList({
             accessibilityState={{ selected: isSelected }}
             className={cn(
               'min-h-14 flex-row items-center gap-3 rounded-2xl border px-4 py-3 active:opacity-70',
-              isSelected ? 'border-[#12B76A] bg-[#12B76A]/10' : 'border-black/15 dark:border-white/20',
+              isSelected
+                ? 'border-[#10B981] bg-[#10B981]/10'
+                : 'border-black/10 bg-white/60 dark:border-white/10 dark:bg-white/5',
             )}
             key={cluster.id}
             onPress={() => {

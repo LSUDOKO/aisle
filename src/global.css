@@ -7,20 +7,75 @@
 /*
  * Type. React Native has no font fallback, so every weight is its own family name, and each name must
  * match a key loaded in src/features/shell/data-access/fonts.ts.
- * Defining --font-bold and friends turns the weight classes into family switches: `font-bold` renders
- * Space Grotesk Bold, `font-semibold` Space Grotesk SemiBold, and so on. Text with no weight class
- * stays on the system face, because React Native text does not inherit a default family.
- * Mono figures go through the kit's <Money>, which picks the JetBrains Mono weight itself.
+ * Defining --font-bold and friends turns the weight classes into family switches: `font-medium` renders
+ * Manrope Medium, `font-semibold` Sora SemiBold, `font-bold` Sora Bold and `font-extrabold` Sora ExtraBold.
+ * So body copy is Manrope and anything weighted semibold or heavier is the Sora display face.
+ * Text with no weight class has no family at all (React Native text does not inherit one): give it
+ * `font-sans`, never together with a weight class, since both set the family.
+ * Figures go through the kit's <Money>, which picks the family itself and turns on tabular numbers.
  */
 @theme {
-  --font-sans: 'SpaceGrotesk_400Regular';
-  --font-display: 'SpaceGrotesk_700Bold';
-  --font-medium: 'SpaceGrotesk_500Medium';
-  --font-semibold: 'SpaceGrotesk_600SemiBold';
-  --font-bold: 'SpaceGrotesk_700Bold';
-  --font-extrabold: 'SpaceGrotesk_700Bold';
-  --font-black: 'SpaceGrotesk_700Bold';
+  --font-sans: 'Manrope_400Regular';
+  --font-display: 'Sora_700Bold';
+  --font-medium: 'Manrope_500Medium';
+  --font-semibold: 'Sora_600SemiBold';
+  --font-bold: 'Sora_700Bold';
+  --font-extrabold: 'Sora_800ExtraBold';
+  --font-black: 'Sora_800ExtraBold';
   --font-mono: 'JetBrainsMono_400Regular';
-  --font-mono-medium: 'JetBrainsMono_500Medium';
-  --font-mono-bold: 'JetBrainsMono_700Bold';
+
+  /*
+   * Neutrals carry a faint green cast, so greys sit inside the emerald palette instead of against it.
+   * Every neutral-* class in the app picks these up.
+   */
+  --color-neutral-50: #f5f8f6;
+  --color-neutral-100: #e9efec;
+  --color-neutral-200: #d3ddd8;
+  --color-neutral-300: #b4c3bc;
+  --color-neutral-400: #8ea39a;
+  --color-neutral-500: #6b8078;
+  --color-neutral-600: #4f625a;
+  --color-neutral-700: #3a4a43;
+  --color-neutral-800: #22302a;
+  --color-neutral-900: #0f1c17;
+  --color-neutral-950: #07110d;
+}
+
+/* HeroUI Native (the cluster picker and its popover) in Aisle's emerald palette. */
+@layer theme {
+  :root {
+    @variant light {
+      --background: #f3f7f5;
+      --surface: #ffffff;
+      --surface-secondary: #eef4f1;
+      --surface-tertiary: #e6eeea;
+      --overlay: #ffffff;
+      --default: #e6eeea;
+      --muted: #4f625a;
+      --accent: #059669;
+      --accent-foreground: #ffffff;
+      --field-background: #ffffff;
+      --success: #10b981;
+      --danger: #e11d48;
+      --border: #dce6e1;
+      --separator: #c3d1ca;
+    }
+
+    @variant dark {
+      --background: #04130e;
+      --surface: #0c1f19;
+      --surface-secondary: #102820;
+      --surface-tertiary: #143026;
+      --overlay: #0c1f19;
+      --default: #12302a;
+      --muted: #8ea39a;
+      --accent: #34d399;
+      --accent-foreground: #022c22;
+      --field-background: #0c1f19;
+      --success: #34d399;
+      --danger: #fb7185;
+      --border: #173a2f;
+      --separator: #24493d;
+    }
+  }
 }

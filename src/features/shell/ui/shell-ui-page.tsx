@@ -1,6 +1,8 @@
-import { ScrollView, View } from 'react-native'
-import type { PropsWithChildren } from 'react'
 import { cn } from 'heroui-native/utils'
+import type { PropsWithChildren } from 'react'
+import { ScrollView, View } from 'react-native'
+
+import { Backdrop } from '@/features/aisle/ui/kit'
 
 type ShellUiPageProps = PropsWithChildren<{
   centered?: boolean
@@ -10,19 +12,22 @@ type ShellUiPageProps = PropsWithChildren<{
 
 export function ShellUiPage({ centered, contentClassName, contentContainerClassName, children }: ShellUiPageProps) {
   return (
-    <ScrollView
-      className="flex-1 bg-white dark:bg-[#0B1F14]"
-      contentContainerStyle={{ flexGrow: 1 }}
-      contentContainerClassName={cn(
-        'gap-6 px-4 py-2',
-        {
-          'flex-grow justify-center ': centered,
-        },
-        contentContainerClassName,
-      )}
-      contentInsetAdjustmentBehavior="automatic"
-    >
-      <View className={cn('gap-6', contentClassName)}>{children}</View>
-    </ScrollView>
+    <View className="flex-1">
+      <Backdrop />
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{ flexGrow: 1 }}
+        contentContainerClassName={cn(
+          'gap-6 px-4 pb-8 pt-2',
+          {
+            'flex-grow justify-center ': centered,
+          },
+          contentContainerClassName,
+        )}
+        contentInsetAdjustmentBehavior="automatic"
+      >
+        <View className={cn('gap-6', contentClassName)}>{children}</View>
+      </ScrollView>
+    </View>
   )
 }
