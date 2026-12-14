@@ -57,6 +57,15 @@
         {
           "color": "#10B981"
         }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "extraProguardRules": "-keep class * extends androidx.room.RoomDatabase { <init>(); }\n-keep class androidx.work.impl.** { *; }",
+            "buildArchs": ["arm64-v8a", "x86_64"]
+          }
+        }
       ]
     ],
     "scheme": "aisle",
