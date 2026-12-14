@@ -10,9 +10,6 @@ import { Cta, ink, Label, Money, Paper, Perforation, Tag } from '@/features/aisl
 import { addAlert, enableAlerts, removeAlert, useAlerts } from '@/features/alerts/alerts'
 import { CardTitle, Choice, copy, IconButton, inputClass, Notice, placeholderColor } from '@/features/stock/ui/pieces'
 
-// Quick levels around the current price: two below, two above.
-const LEVELS = [-10, -5, 5, 10]
-
 export function PriceAlertCard({ stock }: { stock: StockDetail }) {
   const [alerts] = useAlerts()
   const [text, setText] = useState('')
@@ -55,26 +52,34 @@ export function PriceAlertCard({ stock }: { stock: StockDetail }) {
     <Paper>
       <CardTitle icon="notifications-outline">Price alert</CardTitle>
       {price !== null ? (
-        <View className="flex-row flex-wrap gap-2">
-          {LEVELS.map((level) => {
-            const value = (price * (1 + level / 100)).toFixed(2)
-            const direction = level < 0 ? 'below' : 'above'
-            return (
-              <Choice
-                accessibilityLabel={`Alert ${Math.abs(level)} percent ${direction} the price now, at ${value} dollars`}
-                className="min-w-[47%] flex-1"
-                icon={level < 0 ? 'trending-down' : 'trending-up'}
-                key={level}
-                label={`${Math.abs(level)}% ${direction}`}
-                onPress={() => {
-                  setText(value)
-                  setMessage(null)
-                }}
-                selected={text === value}
-                sub={`$${value}`}
-              />
-            )
-          })}
+        // Two explicit rows: flex-wrap with % min-widths collapsed the second row under the input below.
+        <View className="gap-2">
+          {[
+            [-10, -5],
+            [5, 10],
+          ].map((row) => (
+            <View className="flex-row gap-2" key={row.join('/')}>
+              {row.map((level) => {
+                const value = (price * (1 + level / 100)).toFixed(2)
+                const direction = level < 0 ? 'below' : 'above'
+                return (
+                  <Choice
+                    accessibilityLabel={`Alert ${Math.abs(level)} percent ${direction} the price now, at ${value} dollars`}
+                    className="flex-1"
+                    icon={level < 0 ? 'trending-down' : 'trending-up'}
+                    key={level}
+                    label={`${Math.abs(level)}% ${direction}`}
+                    onPress={() => {
+                      setText(value)
+                      setMessage(null)
+                    }}
+                    selected={text === value}
+                    sub={`$${value}`}
+                  />
+                )
+              })}
+            </View>
+          ))}
         </View>
       ) : null}
 

@@ -90,9 +90,13 @@ Real captures from a development build running on an Android emulator (Pixel 6 /
     <td align="center"><img src="docs/assets/screenshots/buy.jpg" width="250" alt="Buy sheet: pay with USDC, SOL or SKR, Jupiter quote estimate and price impact"><br><b>3. Buy sheet.</b> Pay token (USDC/SOL/SKR), live Jupiter estimate, price impact and pool-depth note before signing.</td>
     <td align="center"><img src="docs/assets/screenshots/market.jpg" width="250" alt="Market list: 644 tokenized stocks on Solana with live prices"><br><b>4. Market.</b> All 644 tokenized stocks that have a Solana mint, with search and Top/Gainers/Losers/Most-traded sorting.</td>
   </tr>
+  <tr>
+    <td align="center"><img src="docs/assets/screenshots/signed.jpg" width="250" alt="Sign-only success: the buy swap was signed by the wallet and discarded, nothing moved"><br><b>5. Sign-only, verified.</b> Connected to the Solana Mobile Fake Wallet, read live balances (0 USDC), and signed the exact Jupiter swap — then discarded it.</td>
+    <td align="center"><img src="docs/assets/screenshots/alert.jpg" width="250" alt="Price alert card with quick levels and a custom price input"><br><b>6. Price alerts.</b> Quick ±5%/±10% levels or a custom price; alerts persist on-device and check in the background.</td>
+  </tr>
 </table>
 
-Also verified live on the emulator: price-alert creation (“At or below $88.44 — Waiting”), latest-trades list, Market search filtering, Basket/Settings tabs, and the honest no-wallet error state when no Mobile Wallet Adapter wallet is installed.
+Also verified live on the emulator: the full wallet flow with the Solana Mobile Fake Wallet (authorize → live balance reads → Jupiter quote → sign-only signature → “Signed by your wallet”), price-alert creation (“At or below $88.44 — Waiting”), latest-trades list, Market search filtering, Basket/Settings tabs, shelf persistence across app restarts, and the honest no-wallet error state when no Mobile Wallet Adapter wallet is installed.
 
 ## Architecture
 
