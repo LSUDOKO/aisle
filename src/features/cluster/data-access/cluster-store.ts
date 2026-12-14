@@ -36,7 +36,8 @@ interface StoredClusterState {
 }
 
 // Tokenized stocks only exist on mainnet, so Aisle starts there. Devnet stays available in Settings.
-const DEFAULT_CLUSTER_ID = 'solana:mainnet' as SolanaClusterId
+// Devnet by default: the trade flow moves demo money with real devnet transactions. Mainnet is one tap away in Settings.
+const DEFAULT_CLUSTER_ID = 'solana:devnet' as SolanaClusterId
 
 export const DEFAULT_CLUSTERS = [
   {

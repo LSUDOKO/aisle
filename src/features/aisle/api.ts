@@ -103,6 +103,31 @@ export interface Quote {
   [key: string]: unknown
 }
 
+// Devnet trading: demo money, real devnet transactions. See proxy/src/devnet.ts.
+export interface DevnetInfo {
+  decimals: number
+  // False until the server has its treasury key; trades are refused until then.
+  ready: boolean
+  stocks: { id: string; mint: string }[]
+  treasury: string
+}
+
+export interface DevnetQuote {
+  amountRaw: string
+  lamports: string
+  priceUsd: number
+  side: 'buy' | 'sell'
+  solUsd: number
+  stock: string
+  usd: number
+}
+
+export interface DevnetTrade extends DevnetQuote {
+  mint: string
+  // Base64 wire transaction, already signed by the treasury. The wallet adds its signature and sends it.
+  transaction: string
+}
+
 export interface Envelope<T> {
   cached: boolean
   data: T
@@ -144,6 +169,27 @@ const q = encodeURIComponent
 export const api = {
   chart: (id: string, range: '1d' | '7d' | '30d') =>
     get<{ points: ChartPoint[] }>(`/v1/stocks/${q(id)}/chart?range=${range}`),
+  devnet: () => get<DevnetInfo>('/v1/devnet'),
+  devnetQuote: (p: { amount?: string; side: 'buy' | 'sell'; stock: string; usd?: number }) =>
+    get<DevnetQuote>(
+      `/v1/devnet/quote?stock=${q(p.stock)}&side=${p.side}${p.usd === undefined ? '' : `&usd=${p.usd}`}${p.amount === undefined ? '' : `&amount=${p.amount}`}`,
+    ),
+  devnetTrade: async (body: {
+    amount?: string
+    blockhash: string
+    lastValidBlockHeight: string
+    owner: string
+    side: 'buy' | 'sell'
+    stock: string
+    usd?: number
+  }) =>
+    (
+      await request<DevnetTrade>('/v1/devnet/trade', {
+        body: JSON.stringify(body),
+        headers: { 'content-type': 'application/json' },
+        method: 'POST',
+      })
+    ).data,
   fiat: (vs: string) => get<{ rates: Record<string, number> }>(`/v1/fiat?vs=${q(vs)}`),
   match: (text: string) => get<{ match: BrandMatch | null }>(`/v1/match?q=${q(text)}`),
   quote: (p: { amount: string; inputMint: string; outputMint: string; slippageBps: number }) =>

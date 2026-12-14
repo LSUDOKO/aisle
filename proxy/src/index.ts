@@ -1,4 +1,6 @@
 import { matchBrand } from './brands';
+import { address, createKeyPairSignerFromBytes } from '@solana/kit';
+import { buildDevnetTrade, DEVNET_DECIMALS, DEVNET_STOCKS, devnetMint, parseTreasury, priceTrade, type DevnetQuote } from './devnet';
 import {
   HttpError,
   ISSUERS,
@@ -32,6 +34,10 @@ interface AppEnv {
   COINGECKO_DEMO_API_KEY?: string;
   JUPITER_API_KEY?: string;
   SOLANA_RPC_URL?: string;
+  /** Devnet treasury keypair as a 64-byte JSON array. Devnet only: it holds no real value. */
+  DEVNET_TREASURY_KEY?: string;
+  /** The treasury's public address (a plain var), so the mint list works before the key is set. */
+  DEVNET_TREASURY?: string;
 }
 
 /** Per-request state: `miss` flips when anything had to be fetched, `oldest` is the age of the stalest piece used. */
@@ -443,6 +449,79 @@ async function swap(rc: Rc, req: Request) {
   return { swapTransaction: r.swapTransaction, lastValidBlockHeight: r.lastValidBlockHeight ?? null };
 }
 
+
+// ---------- devnet trading (demo money, real transactions) ----------
+
+async function solUsd(rc: Rc): Promise<number> {
+  return cached(rc, 'solusd', MIN, async () => {
+    const r = await cg(rc, '/simple/price?ids=solana&vs_currencies=usd');
+    const v = num(r?.solana?.usd);
+    if (!v) throw new HttpError(502, 'upstream_error', 'CoinGecko did not return the SOL price');
+    return v;
+  });
+}
+
+function treasuryKey(rc: Rc): Uint8Array {
+  if (!rc.env.DEVNET_TREASURY_KEY) throw new HttpError(503, 'not_configured', 'devnet trading is not set up on this server');
+  return parseTreasury(rc.env.DEVNET_TREASURY_KEY);
+}
+
+async function devnetInfo(rc: Rc) {
+  const treasury = rc.env.DEVNET_TREASURY
+    ? address(rc.env.DEVNET_TREASURY)
+    : (await createKeyPairSignerFromBytes(treasuryKey(rc))).address;
+  const ready = Boolean(rc.env.DEVNET_TREASURY_KEY);
+  const stocks = await Promise.all(DEVNET_STOCKS.map(async (id) => ({ id, mint: await devnetMint(treasury, id) })));
+  return { treasury, ready, decimals: DEVNET_DECIMALS, stocks };
+}
+
+type TradeInput = { stock?: unknown; side?: unknown; usd?: unknown; amount?: unknown };
+
+async function devnetPrice(rc: Rc, input: TradeInput): Promise<DevnetQuote & { stock: string }> {
+  const stock = String(input.stock ?? '');
+  if (!DEVNET_STOCKS.includes(stock)) throw bad('stock has no devnet token; see GET /v1/devnet for the list');
+  const [{ d }, sol] = await Promise.all([detail(rc, stock), solUsd(rc)]);
+  if (!d.price) throw new HttpError(502, 'upstream_error', 'no price for this stock right now');
+  if (input.side === 'buy') {
+    const usd = Number(input.usd);
+    if (!Number.isFinite(usd) || usd < 1 || usd > 1000) throw bad('usd must be from 1 to 1000');
+    return { stock, ...priceTrade({ side: 'buy', usd }, d.price, sol) };
+  }
+  if (input.side === 'sell') {
+    const amount = String(input.amount ?? '');
+    if (!/^[1-9]\d{0,17}$/.test(amount)) throw bad('amount must be a positive integer in the token\'s smallest unit');
+    return { stock, ...priceTrade({ side: 'sell', amountRaw: BigInt(amount) }, d.price, sol) };
+  }
+  throw bad('side must be buy or sell');
+}
+
+async function devnetTrade(rc: Rc, req: Request) {
+  const text = await req.text();
+  if (text.length > 10_000) throw new HttpError(413, 'too_large', 'request body is too large');
+  let body: any;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    throw bad('body must be JSON');
+  }
+  const { owner, blockhash, lastValidBlockHeight } = body ?? {};
+  if (typeof owner !== 'string' || !isSolAddress(owner)) throw bad('owner must be a Solana address');
+  if (typeof blockhash !== 'string' || !isSolAddress(blockhash)) throw bad('blockhash must be a recent devnet blockhash');
+  if (!/^\d{1,15}$/.test(String(lastValidBlockHeight))) throw bad('lastValidBlockHeight must be an integer');
+  const secret = treasuryKey(rc);
+  const quote = await devnetPrice(rc, body);
+  const { transaction, mint } = await buildDevnetTrade({
+    treasurySecret: secret,
+    owner,
+    stockId: quote.stock,
+    quote,
+    blockhash,
+    lastValidBlockHeight: BigInt(lastValidBlockHeight),
+  });
+  rc.miss = true;
+  return { ...quote, mint, transaction };
+}
+
 // ---------- router ----------
 
 async function route(rc: Rc, req: Request, url: URL): Promise<[data: unknown, source: string]> {
@@ -457,6 +536,10 @@ async function route(rc: Rc, req: Request, url: URL): Promise<[data: unknown, so
   if (v === 'v1' && res === 'swap' && seg.length === 2) {
     if (req.method !== 'POST') throw new HttpError(405, 'method_not_allowed', 'use POST');
     return [await swap(rc, req), 'Jupiter'];
+  }
+  if (v === 'v1' && res === 'devnet' && a === 'trade' && seg.length === 3) {
+    if (req.method !== 'POST') throw new HttpError(405, 'method_not_allowed', 'use POST');
+    return [await devnetTrade(rc, req), CG];
   }
   if (!get) throw new HttpError(405, 'method_not_allowed', 'use GET');
   if (v === 'v1') {
@@ -473,6 +556,11 @@ async function route(rc: Rc, req: Request, url: URL): Promise<[data: unknown, so
     }
     if (res === 'wallet' && seg.length === 3) return wallet(rc, a!);
     if (res === 'fiat' && seg.length === 2) return [await fiat(rc, url), CG];
+    if (res === 'devnet' && seg.length === 2) return [await devnetInfo(rc), 'Aisle devnet'];
+    if (res === 'devnet' && a === 'quote' && seg.length === 3) {
+      const p = url.searchParams;
+      return [await devnetPrice(rc, { stock: p.get('stock'), side: p.get('side'), usd: p.get('usd'), amount: p.get('amount') }), CG];
+    }
     if (res === 'quote' && seg.length === 2) return [await quote(rc, url), 'Jupiter'];
   }
   throw new HttpError(404, 'not_found', 'no such endpoint');

@@ -12,7 +12,11 @@ import { Cta, Delta, EmptyState, Money, Skeleton, Tag, TokenAvatar } from '@/fea
 import { PriceAlertCard } from '@/features/alerts/ui/price-alert-card'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 import { formatError } from '@/features/wallet/util/format-error'
+import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
+
 import { StockFeatureBuy } from './stock-feature-buy'
+import { StockFeatureDevnetTrade } from './stock-feature-devnet-trade'
+import { DEVNET } from './devnet'
 import { copy, Notice } from './ui/pieces'
 import { PriceChart } from './ui/price-chart'
 import { GapCard, PoolCard, TradesCard } from './ui/stock-cards'
@@ -51,6 +55,7 @@ export function StockFeature({ id }: { id: string }) {
 // The bottom bar keeps the price and the way to the trade card in reach until the card is on screen.
 function StockPage({ fetchedAt, stale, stock }: { fetchedAt: string; stale: boolean; stock: StockDetail }) {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null)
+  const { cluster } = useAppCluster()
   const trade = useRef({ height: 0, y: 0 })
   const [tradeInView, setTradeInView] = useState(false)
   const symbol = stock.tokenSymbol ?? stock.symbol.toUpperCase()
@@ -84,7 +89,7 @@ function StockPage({ fetchedAt, stale, stock }: { fetchedAt: string; stale: bool
             trade.current = { height: event.nativeEvent.layout.height, y: event.nativeEvent.layout.y }
           }}
         >
-          <StockFeatureBuy stock={stock} />
+          {cluster.id === DEVNET ? <StockFeatureDevnetTrade stock={stock} /> : <StockFeatureBuy stock={stock} />}
         </View>
         <PriceAlertCard stock={stock} />
         <TradesCard id={stock.id} />

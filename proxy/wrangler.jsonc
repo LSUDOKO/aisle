@@ -3,6 +3,8 @@
   "name": "aisle-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-08",
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Devnet treasury public address (not a secret). Its key goes in the DEVNET_TREASURY_KEY secret.
+  "vars": { "DEVNET_TREASURY": "GsfYSRK27cfjg3fnKxbY7xMtMYE1CQM2Gb774Nfy4YaC" }
   // Secrets are not kept here. Set them with `wrangler secret put <NAME>` (see README.md).
 }

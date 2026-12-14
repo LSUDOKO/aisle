@@ -1,5 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 
+import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
+import { DEVNET, getDevnetHoldings } from '@/features/stock/devnet'
+
 import { api } from './api'
 
 export function useStocks() {
@@ -18,11 +21,14 @@ export function useTrades(id: string) {
   return useQuery({ queryFn: () => api.trades(id), queryKey: ['trades', id], refetchInterval: 30_000 })
 }
 
+// On devnet the basket is the Aisle devnet stock tokens in the wallet, priced from the CoinGecko stock list.
 export function useHoldings(address: string | undefined) {
+  const { cluster } = useAppCluster()
+  const devnet = cluster.id === DEVNET
   return useQuery({
     enabled: Boolean(address),
-    queryFn: () => api.wallet(address!),
-    queryKey: ['holdings', address],
+    queryFn: async () => (devnet ? getDevnetHoldings(address!, await api.stocks()) : api.wallet(address!)),
+    queryKey: ['holdings', address, cluster.id],
     refetchInterval: 30_000,
   })
 }
