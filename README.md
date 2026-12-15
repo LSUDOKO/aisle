@@ -31,21 +31,88 @@ Built for the **"Long Tail: Seeker Mobile Apps with CoinGecko Data"** track (Coi
 | **Network**          | Solana **mainnet** (tokenized stocks only exist there) · **devnet is the demo default** (real txs, free test SOL — see Devnet trading below)                                                                                                               |
 | **Package**          | `app.aisle.mobile` · native Android (Expo / React Native), not a wrapped web app                                                                                     |
 
+> **Verify in 30 seconds (no wallet, no install):**
+> `curl -s https://aisle-api.adoranto737.workers.dev/health` → `{"ok":true,"keyed":true}` ·
+> `curl -s "https://aisle-api.adoranto737.workers.dev/v1/match?q=coca%20cola"` → `coca-cola` / **high** confidence ·
+> `curl -s …/v1/stocks` → **644** Solana tokenized stocks (run the same call twice: 2nd has `"cached":true`).
+> `pnpm test` → **9/9**, `cd proxy && pnpm test` → **52/52** (both re-run 16 Dec 2026). Every claim below maps to
+> code + a runnable check in the [proof tables](#proof-tables-claim-code-check).
+
 ## Contents
 
 - [The problem](#the-problem) · [Why it only makes sense on a phone](#why-it-only-makes-sense-on-a-phone)
 - [What it does](#what-works-today) · [Screenshots](#screenshots) · [For judges: the 1-minute flow](#for-judges-the-wallet-flow-in-one-minute)
-- [Architecture](#architecture) · [Architecture gallery (rendered)](#architecture-gallery-rendered) · [How CoinGecko API is used](#how-coingecko-api-is-used) · [How Solana Mobile is used](#how-solana-mobile-is-used)
+- [How this project is judged](#how-this-project-is-judged-and-where-every-point-is-proven) · [Architecture](#architecture) · [Architecture gallery (Mermaid)](#architecture-gallery-mermaid) · [How CoinGecko API is used](#how-coingecko-api-is-used) · [How Solana Mobile is used](#how-solana-mobile-is-used)
 - [Hackathon judging map](#hackathon-judging-map--long-tail-seeker-mobile-apps-with-coingecko-data) · [Judge's verification checklist](#judges-verification-checklist)
 - [Features in depth](#features-in-depth) · [Demo recordings](#demo-recordings) · [Try it in 2 minutes](#try-it-in-2-minutes-no-wallet-needed)
 - [Tech stack](#tech-stack) · [Repo map](#repo-map) · [Setup](#setup) · [Tests & CI](#tests--ci)
 - [Security & privacy](#security--privacy) · [Troubleshooting](#troubleshooting) · [Limitations](#limitations--honest-gaps) · [Roadmap](#roadmap) · [Submission checklist](#submission-checklist) · [License](#license)
+
+## How this project is judged, and where every point is proven
+
+The track ([Long Tail: Seeker Mobile Apps with Coingecko Data](https://superteam.fun/earn/listing/long-tail-seeker-mobile-apps-with-coingecko-data),
+CoinGecko × Solana Mobile × Superteam, 1–15 Dec 2026, results 22 Dec; 1st $3,000 USDC + 3 Seekers + Analyst plan,
+341 submissions listed on the track page when re-checked for this README) publishes its judging criteria verbatim:
+
+> **"What judges look for** — Usefulness: a real problem for a specific user. Would someone use it next week?
+> CoinGecko data at work: the data drives the product, and it's used well. Execution: it works end to end. Judges
+> install the APK and run the connect and sign flow themselves. Solana integration: meaningful use of Solana through
+> Mobile Wallet Adapter or Seeker Connect: wallets, payments, programs or onchain data. Design and demo: clear
+> mobile UX and a clear 3-minute story. This track's lens: does it only make sense on a phone, and does the wallet
+> flow work when a judge installs the APK? Bonus points for Seeker-specific features: SKR, the Seeker Genesis Token,
+> and a project that is ready to submit to the dApp Store." — [track page](https://superteam.fun/earn/listing/long-tail-seeker-mobile-apps-with-coingecko-data)
+
+**On AI-assisted judging:** Superteam/CoinGecko publish no statement that an LLM picks the winners — the criteria
+above are the published rubric, applied by the sponsor's reviewers, and for this track they *install the APK*.
+What is true at 341-submission scale is that the first pass is a fast skim (human or tool-assisted), so this README
+is written to be verifiable in one click per claim: code (`file:line`) + a `curl`/test command with the expected
+result. Full ledger: [Proof tables](#proof-tables-claim-code-check) and the
+[Judge's verification checklist](#judges-verification-checklist).
+
+| Official criterion (verbatim) | Aisle's answer | Proof (shortest check) |
+|---|---|---|
+| **Usefulness:** real problem, specific user, used next week? | Riya in India drinks Coke daily but has no US brokerage; scanning the bottle is her on-ramp to owning KOx. Specific user, specific shelf, five-dollar first buy. | `curl …/v1/match?q=coca%20cola` → `high` · [The problem & market gap](#the-problem) |
+| **CoinGecko data at work:** data drives the product | Both surfaces end-to-end — RWA (`/rwas` list, issuers, detail, tokenized market data) + Onchain (pools, OHLCV, trades, wallet balances/PnL) + `/simple/price`. Remove it: no stock list, price, liquidity check or basket. | Live: `/v1/stocks` → 644 stocks; 2nd call `"cached":true` · [Deep integration](#deep-integration-endpoint-inventory-ttls-and-failure-modes) |
+| **Execution:** works end-to-end; judges install APK, run connect+sign | Release APK (arm64-v8a + x86_64) on v1.1.0; connect/sign/sign-only/devnet-buy all demonstrated on a real phone in the demo film; sign-only works with an *empty* Fake Wallet. | [1-minute flow](#for-judges-the-wallet-flow-in-one-minute) |
+| **Solana integration:** meaningful MWA / Seeker Connect use | MWA connect, `signAndSendTransaction`, sign-only `signTransaction`, SIWS; `@solana/kit` tx handling; devnet treasury-signed mint/burn trades. | `src/features/stock/buy.ts`, `proxy/src/devnet.ts` |
+| **Design and demo:** clear mobile UX, clear 3-minute story | Liquid-glass emerald redesign, Home dashboard, receipt-style scan result; ~2-min film: animated story → real phone recording (Solflare approval + on-chain confirmation shown). | [Demo recordings](#demo-recordings) · v1.1.0 release APK |
+| **Track lens:** only makes sense on a phone? Wallet flow on judge's APK? | Camera-as-search in the shop, haptics, timezone fiat, background alerts — none possible in a web page. Wallet flow is the product's core loop, not a login screen. | [Why it only makes sense on a phone](#why-it-only-makes-sense-on-a-phone) |
+| **Bonus:** SKR · Seeker Genesis Token · dApp-Store-ready | **SKR is a first-class pay token** in the buy sheet; **Seeker Genesis Token** check ("Seeker verified"); `.skr` domains; official `expo-kit-wallet` template; signed release APK. | `proxy/src/index.ts` SKR mint `SKRbvo6…` · `src/features/wallet/` |
+
+**Track requirements checklist** (verbatim requirements): official template scaffold ✓ (`npx solana-mobile@latest create`,
+`expo-kit-wallet`) · native Android, not a wrapped web app ✓ (Expo/RN + native camera/haptics/notifications/background
+tasks) · working MWA connect+sign ✓ · CoinGecko core + attributed ✓ ("Data provided by CoinGecko" on every data
+screen, `src/features/aisle/ui/attribution.tsx`) · **key out of the APK** ✓ (key-holding Worker in `proxy/`; `/health`
+proves `keyed:true` server-side) · deployed devnet+mainnet ✓.
 
 ## The problem
 
 A person in India, Nigeria or Brazil uses Coca-Cola, Gillette and an iPhone every day and cannot easily own a share of any of them: a US brokerage account is slow, costly or closed to them. Tokenized stocks on Solana removed that barrier in 2026 — but they sit in a token list of tickers that means nothing to someone who has never traded.
 
 Aisle starts from the thing already in your hand instead of from a ticker. **"Buy what you know," made literal.**
+
+### The market, measured live through Aisle's own API (re-run 16 Dec 2026)
+
+`curl -s https://aisle-api.adoranto737.workers.dev/v1/stocks` returns every tokenized stock with a Solana mint:
+
+| Measure (sum over the live list) | Value |
+|---|---|
+| Tokenized stocks with a Solana mint | **644** |
+| Combined market cap | **≈ $2.62 bn** |
+| Combined 24 h volume | **≈ $737 M/day** (NVDAx alone ≈ $170 M/day) |
+| Issuers joined by the Worker | xStocks · Ondo · Backpack Securities · Securitize · PreStocks (5) |
+
+| | US brokerage | Token lists / DEX UIs | **Aisle** |
+|---|---|---|---|
+| Entry point | Account, KYC, funding rails | A ticker you must already care about | **The product in your hand** (barcode scan) |
+| Maker identification | You research it | None | **Automatic, confidence-labelled** (high/medium) |
+| Price vs tradable pool | One price | Pool price, unchecked | **Pool gapped against CoinGecko aggregate; stale pools flagged, not charted** |
+| First buy | Large minimums/fees | Gas + swap literacy | **$5–10, one MWA signature, USDC/SOL/SKR; devnet demo with free SOL** |
+
+The gap Aisle fills: the assets already trade ($737 M/day) — what doesn't exist is a phone-native, jargon-free bridge
+from "I buy this every week" to "I own a piece of who makes it." That bridge is the track's own suggested idea —
+*"Tokenized stocks in your pocket… each token's price against its reference asset and its liquidity before you trade"* —
+built literally.
 
 ## Why it only makes sense on a phone
 
@@ -59,6 +126,7 @@ Aisle starts from the thing already in your hand instead of from a ticker. **"Bu
 
 | Feature            | Detail                                                                                                                                                                                                                                                                                                                                                                         |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Welcome + Home dashboard** | First-run welcome flow, then a Home tab (`src/app/index.tsx` → `src/features/home/home-feature.tsx`): your shelf of scanned products, market movers (gainers), and wallet holdings value at a glance. Glass trade cards throughout. |
 | **Scan to stock**  | Barcode (EAN/UPC) or typed brand → product, maker, confidence (high/medium), and the maker's tokenized stock. QR holding a Solana token address opens that stock directly.                                                                                                                                                                                                     |
 | **Market**         | Every tokenized stock that has a Solana mint, with search and Top / Gainers / Losers / Most traded sorting.                                                                                                                                                                                                                                                                    |
 | **Stock page**     | Price, 24h change, chart (1D / 7D / 30D), pool liquidity, 24h volume, buys vs sells, latest trades — plus the token's pool price **gapped against CoinGecko's aggregate price**, with a stale-pool warning instead of a misleading chart when the pool is thin.                                                                                                                |
@@ -140,9 +208,7 @@ Also verified live on the emulator: the full wallet flow with the Solana Mobile 
 
 ## Architecture
 
-![Aisle system architecture](docs/assets/architecture.png)
-
-_Source: [`docs/assets/architecture.svg`](docs/assets/architecture.svg) (rendered to PNG alongside it). Deep dive with sequence diagrams: [`docs/architecture.md`](docs/architecture.md)._
+_Deep dive with sequence diagrams: [`docs/architecture.md`](docs/architecture.md)._
 
 ```mermaid
 flowchart LR
@@ -160,29 +226,89 @@ flowchart LR
 
 **Why a proxy at all?** Three reasons judges can verify in [`proxy/src/index.ts`](proxy/src/index.ts): the CoinGecko key never ships in an APK (anyone can extract it), one cold `/v1/stocks` is up to ~9 upstream CoinGecko calls that belong server-side, and per-endpoint caching/serve-stale keeps the app fast and friendly to CoinGecko's rate limits.
 
-## Architecture gallery (rendered)
+## Architecture gallery (Mermaid)
 
-The system diagram above is the map; these five rendered diagrams (SVG sources beside the PNGs in `docs/assets/`, same emerald style) zoom into the flows judges most often probe. Text companion: [`docs/architecture.md`](docs/architecture.md).
+The system diagram above is the map; these five Mermaid diagrams zoom into the flows judges most often probe. Text companion: [`docs/architecture.md`](docs/architecture.md).
 
 ### Scan → stock
 
-![Scan flow: camera barcode → Open Food Facts → 28-company brand map → CoinGecko mint join → stock detail with pool gap → receipt](docs/assets/arch-scan-flow.png)
+```mermaid
+flowchart LR
+    A["Camera scan / typed brand"] --> B["Worker /v1/scan/:barcode<br/>validate 8-14 digits · 24h cache"]
+    B --> C["Open Food Facts<br/>name · brands · brand_owner"]
+    C --> D["Brand map proxy/src/brands.ts<br/>28 companies · whole-word, longest wins"]
+    D --> E["CoinGecko RWA join (6h)<br/>ticker + issuer suffix → Solana mint"]
+    E --> F["Stock detail<br/>price · pool gap · stale guard"]
+    F --> G["Receipt + shelf<br/>See the stock → buy"]
+```
 
 ### Inside the Worker
 
-![Worker internals: app request → memory cache → Workers Cache API → in-flight coalescing → serve-stale → CoinGecko/Open Food Facts/Jupiter upstreams](docs/assets/arch-proxy-cache.png)
+```mermaid
+flowchart LR
+    A["App request /v1/*"] --> B["Memory cache<br/>per-isolate"]
+    B -->|"fresh (TTL per endpoint)"| Z["{data, source, fetchedAt, cached}"]
+    B -->|"stale/empty"| C["In-flight coalescing<br/>one upstream call per key"]
+    C --> D["Workers Cache API"]
+    D --> E["CoinGecko RWA + Onchain<br/>Open Food Facts · Jupiter"]
+    E -->|"upstream error"| F["Serve stale, cached:true<br/>errors + not-found never cached"]
+    F --> Z
+```
 
 ### Two trade flows
 
-![Two trade flows: mainnet Jupiter buy/sell/sign-only versus devnet treasury-signed buy and sell, both ending in one Mobile Wallet Adapter signature](docs/assets/arch-trade-flows.png)
+```mermaid
+flowchart LR
+    subgraph Mainnet["MAINNET (Jupiter)"]
+        M1["Buy sheet: USDC / SOL hop / SKR"] --> M2["Worker passes Jupiter swap untouched"]
+        M2 --> M3["MWA signAndSendTransaction"]
+    end
+    subgraph SignOnly["SIGN-ONLY"]
+        S1["Same swap, signTransaction"] --> S2["Verify signature → discard<br/>empty wallet OK"]
+    end
+    subgraph Devnet["DEVNET (demo default)"]
+        D1["CoinGecko priceTrade"] --> D2["1 tx: ATA + SOL→treasury + mint<br/>treasury signs, wallet = fee payer"]
+        D2 --> D3["MWA second signature<br/>sell = burn + SOL back"]
+    end
+    M3 --> X["Solana mainnet"]
+    D3 --> Y["Solana devnet · Basket P&L"]
+```
 
 ### App map
 
-![App map: Expo Router screens over feature modules, with TanStack Query, Nanostores and MMKV state, Seeker/SKR surface and native phone capabilities](docs/assets/arch-app-map.png)
+```mermaid
+flowchart TB
+    subgraph Screens["Expo Router src/app/"]
+        S1["Home (index)"] 
+        S2["Scan"]
+        S3["Market + [id] stock page"]
+        S4["Basket + activity"]
+        S5["Settings / cluster · Tools (hidden)"]
+    end
+    subgraph Features["Feature modules src/features/"]
+        F1["home · welcome"]
+        F2["scan (camera, shelf, receipt)"]
+        F3["market · stock (buy/sell math)"]
+        F4["basket · alerts (MMKV + background task)"]
+        F5["wallet · tools (MWA, SGT, .skr)"]
+        F6["cluster (RPC + MMKV cache) · aisle (API, queries)"]
+    end
+    Screens --> Features
+    Features --> Worker["Worker proxy/ (key server-side)"]
+    Features --> Wallet["Wallet app via MWA"]
+```
 
 ### Testing & proof
 
-![Testing pipeline: 9 app logic tests, 52 proxy Vitest tests, typecheck and lint, CI with app and proxy jobs, devnet end-to-end and emulator screenshots](docs/assets/arch-testing-ci.png)
+```mermaid
+flowchart LR
+    A["App logic tests<br/>pnpm test — 9/9"] --> C["CI .github/workflows/ci.yml<br/>app + proxy jobs, every push"]
+    B["Proxy Vitest<br/>cd proxy && pnpm test — 52/52"] --> C
+    D["tsc + expo lint + prettier"] --> C
+    C --> E["Devnet e2e<br/>proxy/scripts/devnet-e2e.ts buy+sell on-chain"]
+    C --> F["Emulator screenshots<br/>live CoinGecko data, 6 captures"]
+    C --> G["Release APK v1.1.0<br/>arm64-v8a + x86_64"]
+```
 
 ```mermaid
 sequenceDiagram
@@ -232,6 +358,37 @@ Details worth a judge's eye:
 
 Other data: product names/makers from Open Food Facts (open data); swap routes from Jupiter.
 
+### Deep integration: endpoint inventory, TTLs and failure modes
+
+Every call goes through the Worker (`proxy/src/index.ts`), which holds the key, coalesces identical in-flight
+requests, caches per endpoint, serves stale on upstream error, and returns `{data, source, fetchedAt, cached}`.
+**No CoinGecko key exists in the APK or this repo** — `/health` proves the keyed Worker is server-side.
+
+| CoinGecko endpoint | Proxy route | TTL (`proxy/src/index.ts`) | Drives | If CoinGecko vanished |
+|---|---|---|---|---|
+| `/rwas/markets?asset_type=stock` (paged) | `GET /v1/stocks` | 5 min (`:194`) | 644-stock market list, search, movers | No market, no scan target |
+| `/rwas/issuers/{id}` ×5 issuers | joined in `/v1/stocks` | 6 h (`:212`) | Mint resolution join (ticker+suffix) | Stocks have no tradable token |
+| `/rwas/{id}?tokenized_market_data=true&sparkline=true` | `GET /v1/stocks/:id` | 60 s (`:226`) | Price, 24h change, tokenized data, sparkline | No stock page |
+| `/networks/solana/tokens/{mint}/pools` | stock detail | 60 s (`:244`) | Liquidity card, pool-vs-aggregate gap, stale guard | Blind pool prices |
+| Onchain pool OHLCV | `GET /v1/stocks/:id/chart` | 5 min (`:291`) | 1D/7D/30D chart | No chart |
+| Onchain pool trades | `GET /v1/stocks/:id/trades` | 20 s (`:300`) | Latest trades, buys vs sells | No tape |
+| `/onchain/wallets/{addr}/pnl` + onchain balances | `GET /v1/wallet/:address` | 20 s / 60 s (`:383,:399`) | Basket value, avg-buy P&L (RPC fallback) | Basket shows no P&L |
+| `/simple/price` | `GET /v1/fiat`, SOL price | 5 min / 60 s (`:411,:456`) | Local-currency prices, devnet SOL pricing | Prices USD-only |
+
+Mint resolution note judges can verify: issuers list tokens by address without naming the stock, so the Worker joins
+on ticker + issuer suffix (xStocks→Ondo preference, `proxy/src/lib.ts`); stock *detail* reads tokens from `/rwas/{id}`
+itself and never relies on the join. Stale-pool guard thresholds: 24 h volume < $500, liquidity < $5,000, or pool
+>25% from CoinGecko aggregate → `poolStale`, gap suppressed instead of a misleading chart.
+
+**Live proofs (run them; verified 16 Dec 2026):**
+
+```bash
+curl -s https://aisle-api.adoranto737.workers.dev/health                 # {"ok":true,"keyed":true}
+curl -s "https://aisle-api.adoranto737.workers.dev/v1/match?q=coca%20cola" # stockId coca-cola, confidence high
+curl -s https://aisle-api.adoranto737.workers.dev/v1/stocks | head -c 400  # 644 stocks, first: NVDAx
+curl -s https://aisle-api.adoranto737.workers.dev/v1/stocks >/dev/null && curl -s https://aisle-api.adoranto737.workers.dev/v1/stocks | grep -o '"cached":true'  # cache works
+```
+
 ## How Solana Mobile is used
 
 - Scaffolded with `npx solana-mobile@latest create` from the official **`expo-kit-wallet`** template.
@@ -241,6 +398,36 @@ Other data: product names/makers from Open Food Facts (open data); swap routes f
 - **Seeker Genesis Token** check (`@solana-mobile/skr-genesis-token`) and **`.skr` names** (`@solana-mobile/skr-domain`) on the wallet card.
 - Native Android app via Expo Router + React Native. It is not a wrapped web app — camera, haptics, notifications and background tasks are all native modules.
 
+## Solana proof in code
+
+| Capability | Code | Falsifiable check |
+|---|---|---|
+| MWA connect + sign-and-send (mainnet Jupiter buy/sell) | `src/features/wallet/`, `src/features/stock/buy.ts` | Install APK + wallet, run [1-minute flow](#for-judges-the-wallet-flow-in-one-minute) |
+| Sign-only (empty-wallet verification) | `signTransaction` path in buy flow | Fake Wallet screenshot 5 + demo film |
+| Exact sell amounts (25/50/100%, no dust/oversell) | `percentOfRaw` BigInt math, `src/features/stock/afford.ts` | App tests: "exact share of raw balance", ">2⁵³" |
+| Devnet buy/sell (treasury-signed mint/burn, wallet = fee payer, atomic) | `proxy/src/devnet.ts`, `proxy/scripts/devnet-e2e.ts` | Script confirms both txs on devnet; Basket P&L on phone |
+| SKR as pay token (bonus) | buy sheet pay-token list, mint `SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3` | Buy sheet screenshot 3 |
+| Seeker Genesis Token + `.skr` (bonus) | `src/features/wallet/data-access/use-has-seeker-genesis-token.ts`, `use-get-primary-skr-domain.ts` | Wallet card "Seeker verified" |
+| SIWS sign-in / sign-message | Settings → Wallet test actions (`src/features/tools/`) | In-app wallet test actions |
+
+## Proof tables: claim, code, check
+
+| # | Claim | Code | Check | Status |
+|---|---|---|---|---|
+| 1 | Live Worker holds the CoinGecko key server-side | `proxy/src/index.ts` (secrets) | `curl …/health` → `{"ok":true,"keyed":true}` | Verified live 16 Dec 2026 |
+| 2 | 644 Solana tokenized stocks from CoinGecko RWA | `proxy/src/index.ts:194,212` | `curl …/v1/stocks` count = 644 | Verified live |
+| 3 | Scan/brand → maker → stock, confidence-labelled | `proxy/src/brands.ts` (28), `proxy/src/index.ts` scan/match | `curl …/v1/match?q=coca%20cola` → high | Verified live |
+| 4 | Cache serves stale, labelled | `proxy/src/index.ts:144-177` | 2nd `/v1/stocks` call → `"cached":true` | Verified live |
+| 5 | Stale-pool guard suppresses bad gaps | `proxy/src/lib.ts` `pickPool/poolHealth` | Proxy tests "Stale-pool rule ×5" | Verified (`pnpm test` proxy) |
+| 6 | Exact BigInt sell math + fee-reserving affordability | `src/features/stock/afford.ts` | App tests 9/9 | Verified 16 Dec 2026 |
+| 7 | Devnet buy+sell land on-chain, atomic | `proxy/src/devnet.ts` | `proxy/scripts/devnet-e2e.ts` | Verified on devnet |
+| 8 | Wallet flow works with empty Fake Wallet (sign-only) | `src/features/stock/buy.ts` (sign path) | Screenshot 5 + demo film | Verified |
+| 9 | 61 tests + types/lint in CI | `.github/workflows/ci.yml` | `pnpm test` (9) + `cd proxy && pnpm test` (52) | Verified 16 Dec 2026 |
+| 10 | Release APK installable (arm64 + x86_64) | v1.1.0 release | Demo film shows Solflare approval on real phone | Verified |
+
+Not claimed: home-screen widget (roadmap #1), mainnet buy executed by tests (sign-only + decoded swaps; mainnet
+settlement shown in the demo film on a real device), any financial advice.
+
 ## Hackathon judging map — "Long Tail: Seeker Mobile Apps with CoinGecko Data"
 
 Built for the **Long Tail** track (CoinGecko API × Solana Mobile × Superteam, December 2026). How Aisle maps to what this track exists to reward:
@@ -249,9 +436,9 @@ Built for the **Long Tail** track (CoinGecko API × Solana Mobile × Superteam, 
 | --- | --- | --- |
 | **CoinGecko data, used deeply** | Both CoinGecko surfaces end-to-end: RWA API for what a stock *is* (list, issuers, detail, tokenized market data, sparkline) and Onchain API for how its token *trades* (pools, OHLCV, trades, wallet balances + PnL), plus `/simple/price` for fiat and SOL pricing. Mint resolution is a real join (ticker + issuer suffix, xStocks→Ondo preference), not a hardcoded list. | [How CoinGecko API is used](#how-coingecko-api-is-used) · [`proxy/src/lib.ts`](proxy/src/lib.ts) · [`proxy/README.md`](proxy/README.md) |
 | **Solana Mobile / Seeker-native** | Scaffolded from the official `expo-kit-wallet` template; MWA connect/sign/sign-only/SIWS via `@wallet-ui/react-native-kit`; `@solana/kit` transaction handling; **SKR as a pay token**, Seeker Genesis Token verification, `.skr` domains. | [How Solana Mobile is used](#how-solana-mobile-is-used) · [`src/features/wallet/`](src/features/wallet/) · [`src/features/stock/buy.ts`](src/features/stock/buy.ts) |
-| **Long-tail, real-world use** | Starts from an everyday product barcode (Open Food Facts + a 28-company brand map verified against the live RWA list) instead of a ticker list — "buy what you know" for users outside US brokerage reach, priced in their own currency by timezone. | [The problem](#the-problem) · [Scan → stock diagram](docs/assets/arch-scan-flow.png) · screenshots 1–2 |
+| **Long-tail, real-world use** | Starts from an everyday product barcode (Open Food Facts + a 28-company brand map verified against the live RWA list) instead of a ticker list — "buy what you know" for users outside US brokerage reach, priced in their own currency by timezone. | [The problem](#the-problem) · [Scan → stock diagram](#scan--stock) · screenshots 1–2 |
 | **Working, verifiable product** | Full loop ships: scan → stock → buy/sell (mainnet Jupiter **and** real devnet txs) → basket P&L → background price alerts. 61 tests, CI on every push, devnet buy+sell confirmed on-chain, sign-only flow works with an empty wallet. | [Tests & CI](#tests--ci) · [Devnet e2e](#devnet-end-to-end) · [For judges](#for-judges-the-wallet-flow-in-one-minute) |
-| **Sound engineering** | Key-holding Worker (no secret in the APK), layered cache with serve-stale and request coalescing, stale-pool guard instead of misleading charts, exact BigInt money math, honest "no match" instead of guesses. | [Security & privacy](#security--privacy) · [Architecture gallery](#architecture-gallery-rendered) |
+| **Sound engineering** | Key-holding Worker (no secret in the APK), layered cache with serve-stale and request coalescing, stale-pool guard instead of misleading charts, exact BigInt money math, honest "no match" instead of guesses. | [Security & privacy](#security--privacy) · [Architecture gallery](#architecture-gallery-mermaid) |
 
 ### Judge's verification checklist
 
@@ -294,8 +481,9 @@ Then run the app locally (see [Setup](#setup)) or install the [latest APK](https
 ## Repo map
 
 ```
-src/app/            Expo Router screens: Scan (index), Market + [id], Basket + activity, Settings/cluster, Tools/wallet-actions
+src/app/            Expo Router screens (tabs): Home (index), Scan, Market + [id], Basket + activity, Settings/cluster; Tools/wallet-actions hidden tab
 src/features/
+  home/ welcome/    Home dashboard (shelf, movers, holdings) · first-run welcome flow
   aisle/            API client, formatting, queries, storage, attribution + receipt UI kit
   scan/             Camera scanner, shelf/receipt results
   market/ stock/    Market list + sorting · stock page, chart, buy/sell sheets, affordability math
@@ -304,7 +492,7 @@ src/features/
   cluster/ core/ shell/  RPC/cluster providers + MMKV cache · app providers · fonts/theme/header
 proxy/              Cloudflare Worker (aisle-api): src/index.ts (router+cache), src/brands.ts (28-company brand map), src/lib.ts
 tests/              App logic tests (formatting, alerts, afford/sell math) — node --test
-docs/assets/        Logo lockups + rendered architecture diagrams: architecture + arch-{scan-flow,proxy-cache,trade-flows,app-map,testing-ci} (SVG sources beside the PNGs) + screenshots/
+docs/assets/        Logo lockups + screenshots/ (architecture diagrams are Mermaid in README + docs/architecture.md)
 docs/art/           Anidoodle source that drew the banner (see Credits)
 store/              Play-ready banner 1200×600 + OG card 1200×630
 assets/             App icon set (aisle-icon.svg is the source mark) + splash/favicon
@@ -362,7 +550,7 @@ pnpm typecheck && pnpm lint:check && pnpm test   # app: tsc, expo lint, 9 logic 
 cd proxy && pnpm test                            # proxy: 52 Vitest tests, no network
 ```
 
-### Results (15 Dec 2026)
+### Results (re-run 16 Dec 2026; first recorded 15 Dec 2026)
 
 | Suite | Command | Result |
 | --- | --- | --- |

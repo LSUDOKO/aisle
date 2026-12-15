@@ -1,6 +1,6 @@
 # Aisle — architecture deep dive
 
-Rendered diagram: [`assets/architecture.png`](assets/architecture.png) (source: [`assets/architecture.svg`](assets/architecture.svg)).
+Rendered diagrams: Mermaid in the [README architecture section](../README.md#architecture) (source SVGs under `assets/` are kept for reference).
 This document is the text companion: components, request lifecycles, caching, and the two flows that matter most (scan→stock, buy→settlement).
 
 ## Components
