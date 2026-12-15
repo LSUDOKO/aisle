@@ -20,10 +20,12 @@
 
 <p align="center">
   <a href="https://github.com/LSUDOKO/aisle/releases/download/v1.1.0/aisle-1.1.0.apk"><b>📲 Download APK</b></a> ·
-  <a href="https://github.com/LSUDOKO/aisle/releases/download/v1.1.0/aisle-demo.mp4"><b>🎬 Watch demo</b></a> ·
+  <a href="https://youtu.be/A3b3k5cgUiQ"><b>🎬 Watch demo (YouTube)</b></a> ·
   <a href="#app-in-motion-real-phone"><b>🖼️ Screens &amp; GIFs</b></a> ·
   <a href="#for-judges-the-wallet-flow-in-one-minute"><b>⚖️ For judges</b></a>
 </p>
+
+<p align="center"><a href="https://youtu.be/A3b3k5cgUiQ"><img src="https://img.youtube.com/vi/A3b3k5cgUiQ/maxresdefault.jpg" alt="Watch the Aisle demo on YouTube" width="720"></a><br><sub>▶ Click to watch the 2-minute demo</sub></p>
 
 <p align="center"><img src="store/banner-1200x600.png" alt="Aisle: a phone scans a Coke barcode and the receipt it prints is the KO tokenized stock, buyable for $5" width="820"></p>
 
@@ -39,7 +41,7 @@ Every number below was checked on 2026-12-16 against the live system, not copied
 | ✅ Automated tests passing | **61 / 61** | 9/9 app logic (`pnpm test`) + 52/52 Worker (`cd proxy && pnpm test`), CI on every push |
 | ⛓️ Real on-chain buy from a phone | **1 finalized tx** | $10 of KOx bought on a moto g34 5G, approved in **Solflare** over MWA: [`4DyunjQY…y28dHGCN`](https://solscan.io/tx/4DyunjQYb2viigLMyShMhjSWVYV4Y74sg6uScffWmvuPob5piLdh53UsMjc8aJgWumKdq2qduxTgZ7VWy28dHGCN?cluster=devnet) (Finalized) |
 | 📲 Release APK | **v1.1.0 · 53 MB · arm64** | Signed release build, [download](https://github.com/LSUDOKO/aisle/releases/download/v1.1.0/aisle-1.1.0.apk) |
-| 🎬 Demo video | **2:00** (limit 3:00) | [aisle-demo.mp4](https://github.com/LSUDOKO/aisle/releases/download/v1.1.0/aisle-demo.mp4): story film + real phone recording of the wallet flow |
+| 🎬 Demo video | **2:00** (limit 3:00) | [YouTube](https://youtu.be/A3b3k5cgUiQ) · [mp4](https://github.com/LSUDOKO/aisle/releases/download/v1.1.0/aisle-demo.mp4): story film + real phone recording of the wallet flow |
 | 🖼️ Real-phone captures | **12 screens + 5 GIFs** | [App in motion](#app-in-motion-real-phone) · [Every screen](#every-screen) |
 | 💱 Local currencies | **15** | USD, INR, EUR, GBP, BRL, NGN, TRY, IDR, PHP, VND, ARS, MXN, JPY, SGD, AED |
 | 🔔 Alert checks | **every 1 min** open · **~15 min** in background | `expo-background-task`, deep-linking local notification |
@@ -49,7 +51,7 @@ Every number below was checked on 2026-12-16 against the live system, not copied
 
 | Criterion | How Aisle meets it | Proof |
 | --- | --- | --- |
-| **Useful** | Turns everyday shopping into ownership: scan a can, own a slice of its maker | [Demo video](https://github.com/LSUDOKO/aisle/releases/download/v1.1.0/aisle-demo.mp4) |
+| **Useful** | Turns everyday shopping into ownership: scan a can, own a slice of its maker | [Demo video](https://youtu.be/A3b3k5cgUiQ) |
 | **CoinGecko at the core** | Brand → tokenized stock via `/rwas`; price, chart, pools, wallet value, P&L and alerts all from CoinGecko | 9 endpoint families, 644 stocks live |
 | **Working APK that connects and signs** | Signed release APK; connect + sign + send verified on a real phone | Finalized tx above |
 | **Solana via Mobile Wallet Adapter** | `@wallet-ui/react-native-kit` + `@solana/kit`; works with Seed Vault, Solflare, Phantom | Solflare-approved buy, [buy GIF](docs/assets/gifs/buy.gif) |
