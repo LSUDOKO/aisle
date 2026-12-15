@@ -13,6 +13,16 @@
   <img src="https://img.shields.io/badge/network-Solana%20mainnet-12B76A" alt="Solana mainnet">
   <img src="https://img.shields.io/badge/data-CoinGecko%20RWA%20%2B%20Onchain-8DC63F" alt="CoinGecko data">
   <img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="Apache-2.0">
+  <a href="https://github.com/LSUDOKO/aisle/releases/latest"><img src="https://img.shields.io/github/v/release/LSUDOKO/aisle?color=12B76A" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/wallet-Mobile%20Wallet%20Adapter-9945FF" alt="Mobile Wallet Adapter">
+  <img src="https://img.shields.io/badge/Expo-SDK%2058-000020?logo=expo" alt="Expo SDK 58">
+</p>
+
+<p align="center">
+  <a href="https://github.com/LSUDOKO/aisle/releases/download/v1.1.0/aisle-1.1.0.apk"><b>📲 Download APK</b></a> ·
+  <a href="https://github.com/LSUDOKO/aisle/releases/download/v1.1.0/aisle-demo.mp4"><b>🎬 Watch demo</b></a> ·
+  <a href="#app-in-motion-real-phone"><b>🖼️ Screens &amp; GIFs</b></a> ·
+  <a href="#for-judges-the-wallet-flow-in-one-minute"><b>⚖️ For judges</b></a>
 </p>
 
 <p align="center"><img src="store/banner-1200x600.png" alt="Aisle: a phone scans a Coke barcode and the receipt it prints is the KO tokenized stock, buyable for $5" width="820"></p>
