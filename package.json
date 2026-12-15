@@ -3,6 +3,7 @@
   "scripts": {
     "android": "expo run:android",
     "android:build": "expo prebuild -p android",
+    "apk": "EXPO_PUBLIC_AISLE_API=https://aisle-api.adoranto737.workers.dev npx --yes solana-mobile@latest release build --keystore-path ~/.android-keys/aisle-release.jks --keystore-alias aisle --out dist/aisle-1.1.0.apk .",
     "build": "tsc --noEmit && npm run android:build",
     "ci": "tsc --noEmit && npm run lint:check && npm run format:check && npm run android:build",
     "dev": "expo start --clear --dev-client --reset-cache",
@@ -13,9 +14,9 @@
     "lint": "expo lint --fix",
     "lint:check": "expo lint",
     "start": "expo start",
-    "web": "expo start --web",
     "test": "node --experimental-strip-types --test tests/logic.test.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "web": "expo start --web"
   },
   "displayName": "Aisle",
   "description": "Scan what you buy. Own who makes it. Tokenized stocks on Solana, priced with CoinGecko data.",
