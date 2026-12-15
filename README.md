@@ -27,6 +27,36 @@
 
 <p align="center"><img src="store/banner-1200x600.png" alt="Aisle: a phone scans a Coke barcode and the receipt it prints is the KO tokenized stock, buyable for $5" width="820"></p>
 
+## Proof in numbers
+
+Every number below was checked on 2026-12-16 against the live system, not copied from a plan.
+
+| | Number | Proof |
+| --- | --- | --- |
+| 📈 Tokenized stocks with a Solana mint | **644** | Live: `curl https://aisle-api.adoranto737.workers.dev/v1/stocks` returns 644 rows, `source: "CoinGecko API"` |
+| 🦎 CoinGecko API endpoint families used | **9** | `/rwas`, `/rwas/issuers`, `/rwas/markets`, `/simple/price`, `/coins/{id}/market_chart`, `/onchain` pools & trades, `/onchain/wallets/{address}/balances`, `/onchain/wallets/{address}/pnl` (see [`proxy/src`](proxy/src)) |
+| 🔑 API key on the phone | **0** | Key lives only in the Cloudflare Worker; `/health` returns `{"ok":true,"keyed":true}` |
+| ✅ Automated tests passing | **61 / 61** | 9/9 app logic (`pnpm test`) + 52/52 Worker (`cd proxy && pnpm test`), CI on every push |
+| ⛓️ Real on-chain buy from a phone | **1 finalized tx** | $10 of KOx bought on a moto g34 5G, approved in **Solflare** over MWA: [`4DyunjQY…y28dHGCN`](https://solscan.io/tx/4DyunjQYb2viigLMyShMhjSWVYV4Y74sg6uScffWmvuPob5piLdh53UsMjc8aJgWumKdq2qduxTgZ7VWy28dHGCN?cluster=devnet) (Finalized) |
+| 📲 Release APK | **v1.1.0 · 53 MB · arm64** | Signed release build, [download](https://github.com/LSUDOKO/aisle/releases/download/v1.1.0/aisle-1.1.0.apk) |
+| 🎬 Demo video | **2:00** (limit 3:00) | [aisle-demo.mp4](https://github.com/LSUDOKO/aisle/releases/download/v1.1.0/aisle-demo.mp4): story film + real phone recording of the wallet flow |
+| 🖼️ Real-phone captures | **12 screens + 5 GIFs** | [App in motion](#app-in-motion-real-phone) · [Every screen](#every-screen) |
+| 💱 Local currencies | **15** | USD, INR, EUR, GBP, BRL, NGN, TRY, IDR, PHP, VND, ARS, MXN, JPY, SGD, AED |
+| 🔔 Alert checks | **every 1 min** open · **~15 min** in background | `expo-background-task`, deep-linking local notification |
+| 🧾 Accounts / databases | **0 / 0** | The wallet is the account; holdings read from chain, alerts stored on-device |
+
+### Track criteria → where it is proven
+
+| Criterion | How Aisle meets it | Proof |
+| --- | --- | --- |
+| **Useful** | Turns everyday shopping into ownership: scan a can, own a slice of its maker | [Demo video](https://github.com/LSUDOKO/aisle/releases/download/v1.1.0/aisle-demo.mp4) |
+| **CoinGecko at the core** | Brand → tokenized stock via `/rwas`; price, chart, pools, wallet value, P&L and alerts all from CoinGecko | 9 endpoint families, 644 stocks live |
+| **Working APK that connects and signs** | Signed release APK; connect + sign + send verified on a real phone | Finalized tx above |
+| **Solana via Mobile Wallet Adapter** | `@wallet-ui/react-native-kit` + `@solana/kit`; works with Seed Vault, Solflare, Phantom | Solflare-approved buy, [buy GIF](docs/assets/gifs/buy.gif) |
+| **Design** | Custom brand, glass cards, light/dark, 15 currencies | [Every screen](#every-screen) |
+| **Demo ≤ 3 min** | 2:00 | Release asset |
+| **Only makes sense on a phone** | Camera barcode scan in a shop aisle, wallet signing in your pocket, push alerts | GIFs from the phone |
+
 **Scan what you buy. Own who makes it.**
 
 Point the camera at the barcode of anything on a shop shelf. Aisle tells you which listed company makes it, shows that company's **tokenized stock on Solana** with live CoinGecko data, and lets you buy a few dollars of it with one signature in your wallet — paying with USDC, SOL, or **SKR**, the Seeker's own token.
