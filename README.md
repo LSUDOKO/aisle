@@ -26,7 +26,7 @@ Built for the **"Long Tail: Seeker Mobile Apps with CoinGecko Data"** track (Coi
 |                      |                                                                                                                                                                      |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Judge this first** | Install the [latest APK](https://github.com/LSUDOKO/aisle/releases/latest) (arm64-v8a + x86_64), follow the [1-minute wallet flow](#for-judges-the-wallet-flow-in-one-minute)                   |
-| **Demo video**       | [aisle-demo.mp4 on the v1.1.0 release](https://github.com/LSUDOKO/aisle/releases/tag/v1.1.0) (story film + real phone recording)                                                                                                                                           |
+| **Demo video**       | [▶ Watch on YouTube (2:00)](https://youtu.be/A3b3k5cgUiQ) — story film + real phone recording · mirror: [aisle-demo.mp4 on the v1.1.0 release](https://github.com/LSUDOKO/aisle/releases/tag/v1.1.0) |
 | **Live API**         | [`aisle-api.adoranto737.workers.dev`](https://aisle-api.adoranto737.workers.dev/health) — the CoinGecko-key-holding Worker in [`proxy/`](proxy/) · health: `/health` |
 | **Network**          | Solana **mainnet** (tokenized stocks only exist there) · **devnet is the demo default** (real txs, free test SOL — see Devnet trading below)                                                                                                               |
 | **Package**          | `app.aisle.mobile` · native Android (Expo / React Native), not a wrapped web app                                                                                     |
@@ -75,7 +75,7 @@ result. Full ledger: [Proof tables](#proof-tables-claim-code-check) and the
 | **CoinGecko data at work:** data drives the product | Both surfaces end-to-end — RWA (`/rwas` list, issuers, detail, tokenized market data) + Onchain (pools, OHLCV, trades, wallet balances/PnL) + `/simple/price`. Remove it: no stock list, price, liquidity check or basket. | Live: `/v1/stocks` → 644 stocks; 2nd call `"cached":true` · [Deep integration](#deep-integration-endpoint-inventory-ttls-and-failure-modes) |
 | **Execution:** works end-to-end; judges install APK, run connect+sign | Release APK (arm64-v8a + x86_64) on v1.1.0; connect/sign/sign-only/devnet-buy all demonstrated on a real phone in the demo film; sign-only works with an *empty* Fake Wallet. | [1-minute flow](#for-judges-the-wallet-flow-in-one-minute) |
 | **Solana integration:** meaningful MWA / Seeker Connect use | MWA connect, `signAndSendTransaction`, sign-only `signTransaction`, SIWS; `@solana/kit` tx handling; devnet treasury-signed mint/burn trades. | `src/features/stock/buy.ts`, `proxy/src/devnet.ts` |
-| **Design and demo:** clear mobile UX, clear 3-minute story | Liquid-glass emerald redesign, Home dashboard, receipt-style scan result; ~2-min film: animated story → real phone recording (Solflare approval + on-chain confirmation shown). | [Demo recordings](#demo-recordings) · v1.1.0 release APK |
+| **Design and demo:** clear mobile UX, clear 3-minute story | Liquid-glass emerald redesign, Home dashboard, receipt-style scan result; ~2-min film: animated story → real phone recording (Solflare approval + on-chain confirmation shown). | [▶ YouTube demo (2:00)](https://youtu.be/A3b3k5cgUiQ) · [Demo recordings](#demo-recordings) · v1.1.0 release APK |
 | **Track lens:** only makes sense on a phone? Wallet flow on judge's APK? | Camera-as-search in the shop, haptics, timezone fiat, background alerts — none possible in a web page. Wallet flow is the product's core loop, not a login screen. | [Why it only makes sense on a phone](#why-it-only-makes-sense-on-a-phone) |
 | **Bonus:** SKR · Seeker Genesis Token · dApp-Store-ready | **SKR is a first-class pay token** in the buy sheet; **Seeker Genesis Token** check ("Seeker verified"); `.skr` domains; official `expo-kit-wallet` template; signed release APK. | `proxy/src/index.ts` SKR mint `SKRbvo6…` · `src/features/wallet/` |
 
@@ -164,7 +164,7 @@ Connect, `signAndSendTransaction`, sign-only `signTransaction`, SIWS sign-in and
 
 ## Demo recordings
 
-**[Watch the demo video](https://github.com/LSUDOKO/aisle/releases/tag/v1.1.0)** (`aisle-demo.mp4`, about 2 minutes, on the v1.1.0 release, next to the signed APK).
+**[▶ Watch the demo video on YouTube (2:00)](https://youtu.be/A3b3k5cgUiQ)** — public link, no download needed. The same file is mirrored as `aisle-demo.mp4` on the [v1.1.0 release](https://github.com/LSUDOKO/aisle/releases/tag/v1.1.0), next to the signed APK.
 
 - **0:00–0:46: the story.** An animated short: Riya scans her daily cola, and Aisle uses CoinGecko (`/rwas`, `/simple/price`, `/market_chart`, GeckoTerminal pools) to find the maker, its price and its tokenized stock, then she buys it with one wallet signature.
 - **0:46 to the end: the real app on a real phone** (moto g34 5G, the release APK from this repo). Welcome, Home, connecting a wallet over Mobile Wallet Adapter, typing a brand, the CoinGecko-powered stock page and 1D/7D/30D chart, a $10 buy approved in **Solflare**, the "Bought" confirmation with its transaction signature, and Home showing the new basket value.
@@ -644,7 +644,7 @@ npx tsx scripts/devnet-e2e.ts <treasury.json> <wallet.json>
 - **Devnet tokens stand in for the stocks.** Tokenized stocks don't exist on devnet, so the devnet flow mints Aisle demo tokens (6 decimals, worthless) at CoinGecko prices from a treasury the Worker holds. The mainnet flow trades the real tokens through Jupiter.
 - **Brand map is curated** (`proxy/src/brands.ts`, 28 companies, ids verified against the live RWA list on 2026-12-13). An unlisted brand honestly answers "no match" rather than guessing a wrong stock.
 - **No home-screen widget** (deliberately cut to finish the core loop well).
-- **Demo video** is on the [v1.1.0 release](https://github.com/LSUDOKO/aisle/releases/tag/v1.1.0); the screenshots below are real captures from the running app (see [Screenshots](#every-screen)).
+- **Demo video:** [YouTube (2:00)](https://youtu.be/A3b3k5cgUiQ), mirrored on the [v1.1.0 release](https://github.com/LSUDOKO/aisle/releases/tag/v1.1.0); the screenshots below are real captures from the running app (see [Screenshots](#every-screen)).
 
 ## Roadmap
 
@@ -662,7 +662,7 @@ npx tsx scripts/devnet-e2e.ts <treasury.json> <wallet.json>
 - [x] Devnet buy+sell confirmed on-chain (`proxy/scripts/devnet-e2e.ts`); sign-only verified with Fake Wallet
 - [x] Release APK linked at the top (arm64-v8a + x86_64)
 - [x] CoinGecko attribution on every data screen; Apache-2.0 licence
-- [x] Demo video uploaded and linked in the top table
+- [x] Demo video uploaded and linked in the top table — [YouTube (2:00)](https://youtu.be/A3b3k5cgUiQ)
 
 ## Credits
 
